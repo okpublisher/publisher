@@ -2876,6 +2876,9 @@ test('σελίδα πελάτη: σύνδεση μόνο με το email εγκ�
 
 test('σελίδα πελάτη: δεδομένα (στοιχεία από το σετάρισμα, συνδρομή, αναρτήσεις, πληρωμές, φάκελος, σύσταση)', function () {
   const env = cliEnv();
+  // και η πρώτη πληρωμή («πληρώθηκε · μέρα χρέωσης N»)· όχι «δεν πληρώθηκε…»
+  env.sheets['Πληρωμές'].rows.push([new Date('2026-12-03T10:00:00+02:00'), 'ORE', '', 0, 'σύνδεσμος πληρωμής: έκλεισε', 'δεν πληρώθηκε έως τη 14η μέρα', '', '', 'OK-0001', 'Learning ORE', 'Βασικό']);
+  env.sheets['Πληρωμές'].rows.push([new Date('2026-12-05T10:00:00+02:00'), 'ORE', '2026-12', 186, 'πρώτη πληρωμή (σύνδεσμος)', 'πληρώθηκε · μέρα χρέωσης 5', '9998', 'PAY-0002', 'OK-0001', 'Learning ORE', 'Βασικό']);
   const d = capi(env, { act: 'data', token: env.clientLogin('center@example.com') }).data, c = d.client;
   assert.deepStrictEqual(d.clients.map(function (x) { return x.key; }), ['ORE']);
   assert.deepStrictEqual(JSON.parse(JSON.stringify([c.profile.name, c.profile.email, c.profile.approvers, c.profile.phones, c.profile.area, c.profile.shop_address,
@@ -2888,7 +2891,7 @@ test('σελίδα πελάτη: δεδομένα (στοιχεία από το 
   assert.strictEqual(c.folder, 'https://drive.google.com/drive/folders/FOLDERid123456');
   assert.ok(/^https:\/\/okpublisher\.gr\/\?p=[a-z0-9]{5}$/.test(c.referral.link));
   assert.deepStrictEqual(c.upcoming.map(function (p) { return p.type; }), ['IMAGE']);
-  assert.deepStrictEqual(JSON.parse(JSON.stringify(c.payments.map(function (p) { return [p.pay, p.amount]; }))), [['PAY-0001', 186]]);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(c.payments.map(function (p) { return [p.pay, p.amount]; }))), [['PAY-0002', 186], ['PAY-0001', 186]]);
   assert.deepStrictEqual(d.plans.map(function (p) { return p.name + ' ' + p.eur; }), ['Βασικό 186,00', 'Μεσαίο 310,00', 'Καθημερινό 496,00']);
   assert.ok(!JSON.stringify(d).match(/tokORE|billkey123|vivasecret|ghtok/), 'ποτέ tokens/κλειδιά στη σελίδα');
 });

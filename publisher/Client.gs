@@ -250,7 +250,8 @@ function cliData_(token, K) {
   } catch (e) { c.upcoming = []; c.published = []; out.errors.push(PART.posts + ': ' + e.message); }
   try {
     const st = billState_(K) || {};
-    c.payments = admSheet_(BILL_.SHEET).slice(1).filter(function (r) { return String(r[1]) === K && String(r[5]) === 'πληρώθηκε'; })
+    // Πληρωμές: «πληρώθηκε» και «πληρώθηκε · μέρα χρέωσης N» (η πρώτη πληρωμή με σύνδεσμο / μετά τη δωρεάν εβδομάδα)· όχι «δεν πληρώθηκε…».
+    c.payments = admSheet_(BILL_.SHEET).slice(1).filter(function (r) { return String(r[1]) === K && /^πληρώθηκε( |$)/.test(String(r[5])); })
       .reverse().slice(0, 36).map(function (r) {
         const m = String(r[2] || '');
         return { at: admIso_(r[0]), period: /^\d{4}-\d{2}$/.test(m) ? perShort_(st, m, L) : m, amount: r[3] === '' ? '' : Number(r[3]),
