@@ -4,6 +4,9 @@
     python3 build_approval_pdf.py <παρτίδα> <φάκελος εξόδου> "<Μήνας ΕΕΕΕ>" [--reels-link URL] [--round N] [--changes "…"]
                                   [--client K]   (ή OKP_CLIENT=K· χρώματα, λογότυπο, όνομα και ώρες από τις ρυθμίσεις του)
 
+Γλώσσα (από 29/11/2026): η γλώσσα επικοινωνίας του πελάτη (config.json "language": "en" → όλα τα κείμενα του PDF στα αγγλικά,
+αρχείο 1_Posts_and_Reels.pdf· ο μήνας/η περίοδος δίνεται ήδη στη γλώσσα του, π.χ. "December 2026"). Χωρίς "language": όπως πριν.
+
 Βγάζει:
   1_Posts_και_Reels.pdf   κάθε post/carousel/reel με αριθμό (#1, #2…), ημέρα, ώρα και ΟΛΗ τη λεζάντα
   2_Stories.pdf           όλα τα stories (πλέγμα 2×2 ανά σελίδα), με αριθμό
@@ -35,6 +38,33 @@ Y = P = B = INK = None
 W, H = 360, 640                      # 9:16, γεμίζει την οθόνη του κινητού
 M = 18
 DAYS = ['Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή']
+L = 'el'                             # γλώσσα του PDF = γλώσσα επικοινωνίας του πελάτη (use())
+# Όλα τα κείμενα του PDF, ελληνικά / αγγλικά (τα ελληνικά ίδια με πριν).
+TX = {
+    'el': {'days': DAYS, 'caption': 'Λεζάντα', 'cont': '(συνέχεια λεζάντας)', 'reel': 'Reel · {dur}″ · μουσική: {music}',
+           'post1': 'Post · 1 εικόνα', 'carousel': 'Carousel · {n} εικόνες (σύρσιμο)', 'video': 'Το βίντεο: στον φάκελο Drive (link στο email)',
+           'stories': 'Stories #{a}–#{b} · κάθε μέρα {t}', 'with_music': ' · με μουσική', 'programme': 'Πρόγραμμα {month}',
+           'revised': 'Ανανεωμένη έκδοση {n}', 'how': ['Πώς απαντάτε (στο ίδιο email):', '• Όλα εντάξει: «ΟΚ» ή «εγκρίνεται» ή 👍.',
+           '• Αλλαγές: γράψτε τον αριθμό και τι θέλετε,', '  π.χ. «#7: όχι αυτή η φωτογραφία».', '• Τίποτα δεν δημοσιεύεται πριν την έγκρισή σας.'],
+           'changed': 'Τι άλλαξε σε αυτή την έκδοση:', 'reels_link': '▶ Τα reels (βίντεο): πατήστε εδώ', 'missing': '(λείπει λεζάντα)',
+           'file_posts': '1_Posts_και_Reels.pdf'},
+    'en': {'days': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], 'caption': 'Caption',
+           'cont': '(caption continued)', 'reel': 'Reel · {dur}″ · music: {music}', 'post1': 'Post · 1 image',
+           'carousel': 'Carousel · {n} images (swipe)', 'video': 'The video: in the Drive folder (link in the email)',
+           'stories': 'Stories #{a}–#{b} · every day {t}', 'with_music': ' · with music', 'programme': 'Programme {month}',
+           'revised': 'Revised version {n}', 'how': ['How to reply (to the same email):', '• All good: “OK” or “approved” or 👍.',
+           '• Changes: write the number and what you want,', '  e.g. “#7: not this photo”.', '• Nothing is published before your approval.'],
+           'changed': 'What changed in this version:', 'reels_link': '▶ The reels (videos): tap here', 'missing': '(caption missing)',
+           'file_posts': '1_Posts_and_Reels.pdf'},
+}
+MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+
+def tr(key, **kw):
+    v = TX[L][key]
+    return v.format(**kw) if kw else v
+
+
 LIMIT = int(2.8 * 1024 * 1024)
 ACC = None
 POST_TIME = STORY_TIME = None
@@ -42,8 +72,9 @@ POST_TIME = STORY_TIME = None
 
 def use(cl):
     """Ορίζει πελάτη: χρώματα, ώρες, όνομα, λογότυπο."""
-    global CL, Y, P, B, INK, POST_TIME, STORY_TIME
+    global CL, Y, P, B, INK, POST_TIME, STORY_TIME, L
     CL = cl
+    L = getattr(cl, 'comm_language', 'el')
     Y, P, B, INK = (HexColor(cl.color(r)) for r in ('primary', 'accent', 'dark', 'text'))
     POST_TIME, STORY_TIME = cl.post_time, cl.story_time
     globals()['cap_style'] = ParagraphStyle('c', fontName='S', fontSize=9.4, leading=12.6, textColor=INK)
@@ -103,6 +134,8 @@ def emoji_png(e):
 
 def dlabel(d):
     x = date.fromisoformat(d)
+    if L == 'en':
+        return f'{tr("days")[x.weekday()]} {x.day} {MONTHS_EN[x.month - 1]}'
     return f'{DAYS[x.weekday()]} {x.day}/{x.month}'
 
 
@@ -144,12 +177,12 @@ def caption_height(text):
 def caption(c, text, y_top, num, cont_title):
     """Λεζάντα από y_top προς τα κάτω· αν δεν χωράει, συνεχίζει σε επόμενη σελίδα."""
     paras = [Paragraph(esc(x) or '&nbsp;', cap_style) for x in text.split('\n')]
-    c.setFillColor(B); c.setFont('SB', 10); c.drawString(M, y_top - 4, 'Λεζάντα')
+    c.setFillColor(B); c.setFont('SB', 10); c.drawString(M, y_top - 4, tr('caption'))
     y = y_top - 12
     for p in paras:
         w, h = p.wrap(W - 2 * M, H)
         if y - h < M:
-            c.showPage(); header(c, num, cont_title, '(συνέχεια λεζάντας)'); y = H - 70
+            c.showPage(); header(c, num, cont_title, tr('cont')); y = H - 70
         p.drawOn(c, M, y - h)
         y -= h + 1
     return y
@@ -163,10 +196,10 @@ def build_posts(items, out, month, reels_link, q, round_no, changes):
         c.showPage()
         title = f'{dlabel(it["date"])} · {POST_TIME}'
         if it['kind'] == 'reel':
-            sub = f'Reel · {it.get("dur", "")}″ · μουσική: {it.get("music", "—")}'
+            sub = tr('reel', dur=it.get('dur', ''), music=it.get('music', '—'))
         else:
             n = len(it['images'])
-            sub = 'Post · 1 εικόνα' if n == 1 else f'Carousel · {n} εικόνες (σύρσιμο)'
+            sub = tr('post1') if n == 1 else tr('carousel', n=n)
         header(c, it['num'], title, sub)
         top = H - 66
         room = top - M - caption_height(it['caption']) - 18   # ύψος που μένει για εικόνα/ες
@@ -179,7 +212,7 @@ def build_posts(items, out, month, reels_link, q, round_no, changes):
             c.setFillColor(white); c.setFont('SB', 22); c.drawCentredString(W / 2 + 2, top - hh / 2 - 8, '▶')
             y = top - hh - 14
             c.setFillColor(B); c.setFont('SB', 9.5)
-            c.drawCentredString(W / 2, y, 'Το βίντεο: στον φάκελο Drive (link στο email)')
+            c.drawCentredString(W / 2, y, tr('video'))
             if reels_link:
                 c.linkURL(reels_link, (M, y - 4, W - M, y + 10))
             y -= 14
@@ -224,7 +257,7 @@ def build_stories(stories, out, month, q, round_no, changes):
         grp = stories[i:i + 4]
         c.setFillColor(Y); c.rect(0, H - 40, W, 40, stroke=0, fill=1)
         c.setFillColor(B); c.setFont('SB', 12)
-        c.drawString(M, H - 26, f'Stories #{grp[0]["num"]}–#{grp[-1]["num"]} · κάθε μέρα {STORY_TIME}')
+        c.drawString(M, H - 26, tr('stories', a=grp[0]['num'], b=grp[-1]['num'], t=STORY_TIME))
         for k, s in enumerate(grp):
             x = M + (k % 2) * (cw + 10)
             y = H - 52 - (k // 2) * (ch + 34)
@@ -233,7 +266,7 @@ def build_stories(stories, out, month, q, round_no, changes):
             c.setFillColor(P); c.roundRect(x, y - ch - 22, 44, 18, 9, stroke=0, fill=1)
             c.setFillColor(white); c.setFont('SB', 10); c.drawCentredString(x + 22, y - ch - 17, f'#{s["num"]}')
             c.setFillColor(INK); c.setFont('S', 9.5)
-            c.drawString(x + 50, y - ch - 17, dlabel(s['date']) + (' · με μουσική' if s.get('video') else ''))
+            c.drawString(x + 50, y - ch - 17, dlabel(s['date']) + (tr('with_music') if s.get('video') else ''))
     c.save()
 
 
@@ -243,26 +276,21 @@ def cover(c, month, what, n, reels_link, round_no, changes):
     if os.path.exists(logo):
         lw, lh = Image.open(logo).size
         c.drawImage(logo, (W - 170) / 2, H - 150, 170, 170 * lh / lw, mask='auto')   # διάφανο PNG: χωρίς μαύρο φόντο
-    c.setFillColor(B); c.setFont('SB', 20); c.drawCentredString(W / 2, H - 190, f'Πρόγραμμα {month}')
+    c.setFillColor(B); c.setFont('SB', 20); c.drawCentredString(W / 2, H - 190, tr('programme', month=month))
     c.setFillColor(P); c.setFont('SB', 15); c.drawCentredString(W / 2, H - 214, f'{what} · {n}')
     if round_no and round_no > 1:
-        c.setFillColor(INK); c.setFont('SB', 11); c.drawCentredString(W / 2, H - 236, f'Ανανεωμένη έκδοση {round_no}')
+        c.setFillColor(INK); c.setFont('SB', 11); c.drawCentredString(W / 2, H - 236, tr('revised', n=round_no))
     y = H - 270
-    lines = [
-        ('SB', 'Πώς απαντάτε (στο ίδιο email):'),
-        ('S', '• Όλα εντάξει: «ΟΚ» ή «εγκρίνεται» ή 👍.'),
-        ('S', '• Αλλαγές: γράψτε τον αριθμό και τι θέλετε,'),
-        ('S', '  π.χ. «#7: όχι αυτή η φωτογραφία».'),
-        ('S', '• Τίποτα δεν δημοσιεύεται πριν την έγκρισή σας.'),
-    ]
+    how = tr('how')
+    lines = [('SB', how[0])] + [('S', x) for x in how[1:]]
     if changes:
-        lines += [('SB', ''), ('SB', 'Τι άλλαξε σε αυτή την έκδοση:')] + [('S', '• ' + x) for x in changes.split('|')]
+        lines += [('SB', ''), ('SB', tr('changed'))] + [('S', '• ' + x) for x in changes.split('|')]
     for f, t in lines:
         para = Paragraph(esc(t) or '&nbsp;', ParagraphStyle('l', fontName=f, fontSize=11, leading=14, textColor=INK))
         _, h = para.wrap(W - 2 * M - 8, H)
         para.drawOn(c, M + 8, y - h + 11); y -= h + 4
     if reels_link:
-        c.setFillColor(B); c.setFont('SB', 11); c.drawString(M + 8, y - 6, '▶ Τα reels (βίντεο): πατήστε εδώ')
+        c.setFillColor(B); c.setFont('SB', 11); c.drawString(M + 8, y - 6, tr('reels_link'))
         c.linkURL(reels_link, (M, y - 12, W - M, y + 8))
 
 
@@ -281,9 +309,9 @@ def collect(batch):
                                        capture_output=True, text=True).stdout or 0)
             m = cap(d, 'reel') or {}
             posts.append({'date': d, 'kind': 'reel', 'video': reel, 'cover': f'{src}/{d}_reel_cover.jpg', 'dur': round(dur),
-                          'music': m.get('music', '—'), 'caption': cap(d) or '(λείπει λεζάντα)'})
+                          'music': m.get('music', '—'), 'caption': cap(d) or tr('missing')})
         elif imgs:
-            posts.append({'date': d, 'kind': 'post', 'images': imgs, 'caption': cap(d) or '(λείπει λεζάντα)'})
+            posts.append({'date': d, 'kind': 'post', 'images': imgs, 'caption': cap(d) or tr('missing')})
         for s in sorted(glob.glob(f'{src}/{d}_story_*.jpg')):
             mp4 = s[:-4] + '.mp4'
             stories.append({'date': d, 'image': s, 'video': mp4 if os.path.exists(mp4) else None})
@@ -318,7 +346,7 @@ def main():
     use(clientlib.load(a.client))
     os.makedirs(a.out, exist_ok=True)
     posts, stories = collect(a.batch)
-    p1, p2 = os.path.join(a.out, '1_Posts_και_Reels.pdf'), os.path.join(a.out, '2_Stories.pdf')
+    p1, p2 = os.path.join(a.out, tr('file_posts')), os.path.join(a.out, '2_Stories.pdf')
     q1 = fit(lambda q: build_posts(posts, p1, a.month, a.reels_link, q, a.round, a.changes), p1)
     q2 = fit(lambda q: build_stories(stories, p2, a.month, q, a.round, a.changes), p2)
     reels = [p for p in posts if p['kind'] == 'reel']

@@ -21,7 +21,8 @@ CLIENT = _client.load()
 Y, P, B, INK = CLIENT.color('primary'), CLIENT.color('accent'), CLIENT.color('dark'), CLIENT.color('text')
 CREAM, PT, YT, BT = CLIENT.color('cream'), CLIENT.color('accent_light'), CLIENT.color('primary_light'), CLIENT.color('dark_light')
 PHONES = CLIENT.phones            # CTA: [(ετικέτα, αριθμός)] από το config.json του πελάτη
-LANG = CLIENT.language
+LANG = CLIENT.language            # γλώσσα των posts (brand.language, αλλιώς η γλώσσα του πελάτη)
+SWIPE = 'Swipe for more →' if LANG == 'en' else 'Σύρετε για περισσότερα →'
 POST, STORY = (1080, 1350), (1080, 1920)
 
 
@@ -119,7 +120,7 @@ def ls_cover(photo, title, tag=None, sub=None, pos='center', swipe=True, size=PO
       {f"<div class='tag' style='margin-bottom:22px'>{e(tag)}</div>" if tag else ''}
       <div class='h' style='font-size:{title_px}px'>{e(title)}</div>
       {f"<div class='body' style='margin-top:18px;font-size:38px'>{e(sub)}</div>" if sub else ''}
-      {"<div style='margin-top:26px;font-family:RND;font-weight:700;font-size:30px;color:__P__'>Σύρετε για περισσότερα →</div>" if swipe else ''}
+      {f"<div style='margin-top:26px;font-family:RND;font-weight:700;font-size:30px;color:__P__'>{SWIPE}</div>" if swipe else ''}
     </div>"""
     return page(w, h, inner, Y, pos)
 
@@ -170,8 +171,9 @@ def ls_list(title, items, tag=None, size=POST, bg=CREAM, seed=1, start=1):
     return page(w, h, inner, bg)
 
 
-def ls_quote(quote, who, label='Κριτική Google', size=POST, seed=0):
+def ls_quote(quote, who, label=None, size=POST, seed=0):
     """Κριτική γονιού: αυτούσια, χωρίς ονόματα παιδιών, ο γονιός μόνο με αρχικά."""
+    label = label or ('Google review' if LANG == 'en' else 'Κριτική Google')
     w, h = size
     big = h == 1920
     fs = 60 if big else (44 if len(quote) > 220 else 50 if len(quote) > 130 else 58)

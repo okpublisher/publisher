@@ -89,8 +89,15 @@ class Client:
         raise SystemExit(f'Δεν βρέθηκε λογότυπο «{variant}» για {self.key} (brand.logos στο group.json / config.json).')
 
     @property
+    def comm_language(self):
+        """Γλώσσα επικοινωνίας (από 29/11/2026): `"language"` του config.json, «en» ή χωρίς τιμή = «el». Όλα τα email και οι
+        σελίδες προς τον πελάτη (Apps Script) και ό,τι γράφει ο Claude: email έγκρισης, απαντήσεις, PDF έγκρισης."""
+        return 'en' if str(self.config.get('language') or '').strip().lower() == 'en' else 'el'
+
+    @property
     def language(self):
-        return self.brand.get('language', 'el')
+        """Γλώσσα των posts (λεζάντες, γραφικά): `brand.language` (ομάδα ή πελάτης)· χωρίς τιμή = η γλώσσα επικοινωνίας."""
+        return self.brand.get('language') or self.comm_language
 
     # ------------------------------------------------------------ πρόγραμμα
     @property
@@ -171,10 +178,11 @@ class Client:
         for p in cta.get('phones') or []:
             out.append((p['label'], p['number']))
         if not out:
+            en = self.language == 'en'
             if cta.get('landline'):
-                out.append(('Σταθερό', cta['landline']))
+                out.append(('Phone' if en else 'Σταθερό', cta['landline']))
             if cta.get('mobile'):
-                out.append(('Κινητό', cta['mobile']))
+                out.append(('Mobile' if en else 'Κινητό', cta['mobile']))
         return [(k, v.replace(' ', ' ')) for k, v in out]
 
     @property

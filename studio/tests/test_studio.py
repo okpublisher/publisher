@@ -113,6 +113,80 @@ class ClientTest(unittest.TestCase):
         self.assertEqual(self.client.fontsource_id('M PLUS Rounded 1c'), 'm-plus-rounded-1c')
 
 
+class LanguageTest(unittest.TestCase):
+    """Γλώσσα (από 29/11/2026): config "language" = επικοινωνία (email, PDF έγκρισης)· brand.language = posts (αλλιώς η ίδια)."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        make_work(self.tmp)
+        self.cfg = Path(self.tmp) / 'clients' / 'TST' / 'config.json'
+        import client
+        self.client = client
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def set_cfg(self, **kw):
+        c = json.loads(self.cfg.read_text(encoding='utf-8'))
+        c.update(kw)
+        self.cfg.write_text(json.dumps(c), encoding='utf-8')
+
+    def drop_group_language(self):
+        g = Path(self.tmp) / 'groups' / 'demo' / 'group.json'
+        d = json.loads(g.read_text(encoding='utf-8'))
+        del d['brand']['language']
+        g.write_text(json.dumps(d), encoding='utf-8')
+
+    def test_defaults_and_override(self):
+        c = self.client.load('TST', self.tmp)
+        self.assertEqual((c.comm_language, c.language), ('el', 'el'))      # χωρίς "language": όπως πριν
+        self.set_cfg(language='en')
+        c = self.client.load('TST', self.tmp)
+        self.assertEqual((c.comm_language, c.language), ('en', 'el'))      # η ομάδα ορίζει brand.language = el
+        self.drop_group_language()
+        c = self.client.load('TST', self.tmp)
+        self.assertEqual((c.comm_language, c.language), ('en', 'en'))      # χωρίς brand.language: ίδια με την επικοινωνία
+        self.assertEqual([k for k, _ in c.phones], ['Phone', 'Mobile'])
+        self.set_cfg(language='EN ', brand={'language': 'el'})
+        c = self.client.load('TST', self.tmp)
+        self.assertEqual((c.comm_language, c.language, c.phones[0][0]), ('en', 'el', 'Σταθερό'))
+        self.set_cfg(language='de', brand={})
+        self.assertEqual(self.client.load('TST', self.tmp).comm_language, 'el')   # άγνωστη τιμή = el
+
+    def pdf_text(self, month):
+        from pypdf import PdfReader
+        b = Path(self.tmp) / 'batch'
+        (b / 'TST').mkdir(parents=True, exist_ok=True)
+        Image.new('RGB', (1080, 1350), (200, 100, 50)).save(b / 'TST' / '2027-01-04_post_1.jpg')
+        Image.new('RGB', (1080, 1920), (50, 100, 200)).save(b / 'TST' / '2027-01-04_story_1.jpg')
+        (b / 'captions.json').write_text(json.dumps({'TST|2027-01-04': 'Caption text'}), encoding='utf-8')
+        out = Path(self.tmp) / 'out'
+        env = dict(os.environ, OKP_CLIENT='TST', OKP_WORK=self.tmp)
+        r = subprocess.run([sys.executable, str(STUDIO / 'build_approval_pdf.py'), str(b), str(out), month, '--round', '2', '--changes', '#1: x',
+                            '--reels-link', 'https://example.com/r'], env=env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        files = sorted(p.name for p in out.glob('*.pdf'))
+        text = '\n'.join(pg.extract_text() for f in files for pg in PdfReader(str(out / f)).pages)
+        return files, text
+
+    def test_approval_pdf_greek_unchanged(self):
+        files, text = self.pdf_text('Ιανουάριος 2027')
+        self.assertEqual(files, ['1_Posts_και_Reels.pdf', '2_Stories.pdf'])
+        for x in ('Πρόγραμμα Ιανουάριος 2027', 'Ανανεωμένη έκδοση 2', 'Πώς απαντάτε (στο ίδιο email):', 'Τι άλλαξε σε αυτή την έκδοση:',
+                  'Λεζάντα', 'Δευτέρα 4/1', 'Post · 1 εικόνα', 'κάθε μέρα 09:30', 'πατήστε εδώ'):
+            self.assertIn(x, text)
+
+    def test_approval_pdf_english(self):
+        self.set_cfg(language='en')
+        files, text = self.pdf_text('January 2027')
+        self.assertEqual(files, ['1_Posts_and_Reels.pdf', '2_Stories.pdf'])
+        for x in ('Programme January 2027', 'Revised version 2', 'How to reply (to the same email):', 'What changed in this version:',
+                  'Caption', 'Monday 4 Jan', 'Post · 1 image', 'every day 09:30', 'tap here', 'Nothing is published before your approval.'):
+            self.assertIn(x, text)
+        import re
+        self.assertIsNone(re.search('[Α-Ωα-ωάέήίόύώ]', text), text)
+
+
 class EngineTest(unittest.TestCase):
     """Το engine διαβάζει τον πελάτη στο import: τρέχει σε ξεχωριστή διεργασία."""
 
