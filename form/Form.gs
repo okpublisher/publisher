@@ -30,6 +30,9 @@
  *   κρυφό πεδίο για bots), με https:// μπροστά αν λείπει. Από εκεί το κύριο script βγάζει χρώματα/γραμματοσειρές (Site.gs).
  * Στήλη «Διεύθυνση καταστήματος» (από 27/11/2026, Σεταρίσματα, στο τέλος): πεδίο shop_address (οδός, αριθμός, ΤΚ, πόλη)·
  *   το παλιό «Διεύθυνση/περιοχή» μένει για την περιοχή (hashtags).
+ * Στήλη «Γλώσσα» (από 29/11/2026, Σεταρίσματα, στο τέλος): «el» / «en» από το setup.html (?lang=en στον σύνδεσμο της αγγλικής
+ *   αυτόματης απάντησης). Στο σετάρισμα → config.json "language" (όλα τα email του πελάτη στα αγγλικά). Οι απαντήσεις (el/en)
+ *   είναι στον πίνακα FORM_TX_.
  * Στήλη «Μουσική στα stories» (από 28/11/2026, Σεταρίσματα, στο τέλος): πεδίο music_stories = «Ναι» / «Όχι» (κενό = παλιά
  *   σελίδα). Στο σετάρισμα → config.json "music": { stories } (RUNBOOK §6). Posts: ποτέ μουσική.
  * Προσυμπληρωμένη φόρμα σεταρίσματος (από 27/11/2026): ο σύνδεσμος της αυτόματης απάντησης έχει στο τέλος #d=<base64url JSON>
@@ -147,63 +150,15 @@ function autoReply_(r, me) {
   const cache = CacheService.getScriptCache();
   const key = 'r:' + r.email.toLowerCase();
   if (cache.get(key)) return false;
-  const en = r.lang === 'en', p = planOf_(r.plan);
+  const L = r.lang === 'en' ? 'en' : 'el', p = planOf_(r.plan);
   const addon = /\[Πρόσθετο: γύρισμα\/μοντάζ reels\]/.test(r.message);
   const first = String(r.name).split(/\s+/)[0];   // μόνο στα αγγλικά (στα ελληνικά η κλητική δεν βγαίνει σωστά αυτόματα)
-  const L = [], setupUrl = FORM_.SITE + '/setup.html' + (r.ref ? '?p=' + r.ref : '') + prefill_(r), sig = sig_();
-  if (en) {
-    L.push('Hello ' + first + ',', '', 'Thank you for your interest in okpublisher!');
-    if (p) {
-      L.push('Here is what your plan includes.', '', p.en + ' · €' + p.price + ' + VAT a month',
-        '• ' + p.week + ' posts and ' + p.week + ' stories a week (about ' + p.month + ' + ' + p.month + ' a month) on Instagram and Facebook');
-    } else {
-      L.push('Here are our plans.', '');
-      FORM_.PLANS.forEach(function (q) { L.push('• ' + q.en + ' · €' + q.price + ' + VAT a month: ' + q.week + ' posts + ' + q.week + ' stories a week'); });
-      L.push('', 'All plans include:');
-    }
-    L.push('• posts, reels and stories made from your own photos and videos', '• one approval a month by email, and a monthly results report',
-      '• publishing when most of your followers are online',
-      'Not included: ads, replies to messages and comments, or photo shoots.', '',
-      'A free week on your page', '3 posts and 3 stories on your Instagram and Facebook, free: no card, no obligation. No setup fee.', '',
-      'How we start',
-      '1. Fill in the setup form: ' + setupUrl + ' (in Greek; reply to this email if you prefer English).',
-      '2. Give us access to your page and create a Google Drive folder with some photos and videos (instructions on the same page).',
-      '   Giving access is easier from a computer. If you like, we can do it together with remote access to your computer, free of charge: just reply to this email.',
-      '3. As soon as setup is complete, we prepare your free week and send it for your OK.',
-      '4. If you like it, you choose a plan, pay by card and we start right away. After that the card is charged automatically each month on the same day; stop whenever you like, with one click.');
-    if (!p) L.push('', 'Not sure which plan fits? Reply with a few words about your business and we will suggest one.');
-    if (addon) L.push('', 'For reel filming and editing (add-on) we will send you a separate quote. You provide the idea and the script.');
-    L.push('', 'For anything else, just reply to this email.');
-    if (!sig) L.push('', 'okpublisher · One monthly OK. We do the rest.', FORM_.SITE);
-  } else {
-    L.push('Γεια σας,', '', 'Ευχαριστούμε για το ενδιαφέρον σας για το okpublisher!');
-    if (p) {
-      L.push('Ορίστε τι περιλαμβάνει το πακέτο που διαλέξατε.', '', p.el + ' · €' + p.price + ' + ΦΠΑ τον μήνα',
-        '• ' + p.week + ' posts και ' + p.week + ' stories την εβδομάδα (περίπου ' + p.month + ' + ' + p.month + ' τον μήνα) στο Instagram και στο Facebook');
-    } else {
-      L.push('Ορίστε τα πακέτα μας.', '');
-      FORM_.PLANS.forEach(function (q) { L.push('• ' + q.el + ' · €' + q.price + ' + ΦΠΑ τον μήνα: ' + q.week + ' posts + ' + q.week + ' stories την εβδομάδα'); });
-      L.push('', 'Όλα περιλαμβάνουν:');
-    }
-    L.push('• posts, reels και stories από τις δικές σας φωτογραφίες και βίντεο', '• μία έγκριση τον μήνα με email και μηνιαία αναφορά αποτελεσμάτων',
-      '• δημοσίευση τις ώρες που είναι online οι περισσότεροι ακόλουθοί σας',
-      'Δεν περιλαμβάνονται διαφημίσεις, απαντήσεις σε μηνύματα και σχόλια, ή φωτογράφιση.', '',
-      'Μια δωρεάν εβδομάδα στη σελίδα σας', '3 posts και 3 stories στο Instagram και στο Facebook σας, δωρεάν: χωρίς κάρτα και χωρίς υποχρέωση. Χωρίς κόστος σεταρίσματος.', '',
-      'Πώς ξεκινάμε',
-      '1. Συμπληρώστε τη φόρμα σεταρίσματος: ' + setupUrl,
-      '2. Δώστε μας πρόσβαση στη σελίδα σας και φτιάξτε έναν φάκελο Google Drive με μερικές φωτογραφίες και βίντεο (οδηγίες στην ίδια σελίδα).',
-      '   Η πρόσβαση γίνεται πιο εύκολα από υπολογιστή. Αν θέλετε, το κάνουμε μαζί με απομακρυσμένη σύνδεση στον υπολογιστή σας, χωρίς χρέωση: απαντήστε σε αυτό το email.',
-      '3. Μόλις ολοκληρωθεί το σετάρισμα, ετοιμάζουμε τη δωρεάν εβδομάδα σας και σας τη στέλνουμε για ένα ΟΚ.',
-      '4. Αν σας αρέσει, διαλέγετε πακέτο, πληρώνετε με κάρτα και ξεκινάμε αμέσως. Μετά η κάρτα χρεώνεται αυτόματα κάθε μήνα την ίδια μέρα· σταματάτε όποτε θέλετε, με ένα κλικ.');
-    if (!p) L.push('', 'Δεν είστε σίγουροι ποιο πακέτο σας ταιριάζει; Απαντήστε με λίγα λόγια για την επιχείρησή σας και σας προτείνουμε.');
-    if (addon) L.push('', 'Για το γύρισμα και μοντάζ reels (πρόσθετο) σας στέλνουμε χωριστή προσφορά. Την ιδέα και το σενάριο τα δίνετε εσείς.');
-    L.push('', 'Για οτιδήποτε άλλο, απαντήστε σε αυτό το email.');
-    if (!sig) L.push('', 'okpublisher · Ένα ΟΚ τον μήνα. Τα υπόλοιπα τα κάνουμε εμείς.', FORM_.SITE);
-  }
-  const subject = en ? 'okpublisher: ' + (p ? 'the ' + p.en + ' plan' : 'our plans') + ' and next steps'
-    : 'okpublisher: ' + (p ? 'το πακέτο «' + p.el + '»' : 'τα πακέτα') + ' και τα επόμενα βήματα';
+  // Σύνδεσμος σεταρίσματος: ?p= (πωλητής) και ?lang=en (αγγλική εκδοχή της σελίδας), με τα στοιχεία της επαφής (#d=).
+  const q = [r.ref ? 'p=' + r.ref : '', L === 'en' ? 'lang=en' : ''].filter(String).join('&');
+  const setupUrl = FORM_.SITE + '/setup.html' + (q ? '?' + q : '') + prefill_(r), sig = sig_(L);
+  const T = FORM_TX_[L].lead(first, p, setupUrl, addon, sig);
   try {
-    MailApp.sendEmail(withSig_({ to: r.email, subject: subject, body: L.join('\n'), name: 'okpublisher', replyTo: me || undefined }, sig));
+    MailApp.sendEmail(withSig_({ to: r.email, subject: T.subject, body: T.lines.join('\n'), name: 'okpublisher', replyTo: me || undefined }, sig));
   } catch (e) { console.error('αυτόματη απάντηση: ' + e.message); return false; }
   cache.put(key, '1', FORM_.REPLY_EVERY_S);
   return true;
@@ -214,32 +169,100 @@ function agencyReply_(r, me) {
   const cache = CacheService.getScriptCache();
   const key = 'r:' + r.email.toLowerCase();
   if (cache.get(key)) return false;
-  const en = r.lang === 'en', first = String(r.name).split(/\s+/)[0], sig = sig_();
-  const L = en ? ['Hello ' + first + ',', '', 'Thank you for your interest in working with okpublisher!', '',
-    'What we offer agencies and freelancers:',
-    '• We create and publish posts, reels and stories for your clients, from their own photos and videos.',
-    '• Our name does not appear anywhere your clients see: programmes, PDFs and reports come only to you, ready to forward.',
-    '• You approve each client\'s month with one OK. We never contact your clients.',
-    '• One invoice a month for all your clients, with a partner discount on our plans.', '',
-    'Next: we look at your request and reply within 1–2 working days. Once approved, you get access to your partner dashboard ' +
-      'and your own link for adding clients.', '',
-    'Partner terms (in Greek): ' + FORM_.SITE + '/agency-terms.html', '', 'For anything else, just reply to this email.'].concat(sig ? [] : ['', 'okpublisher', FORM_.SITE])
-    : ['Γεια σας,', '', 'Ευχαριστούμε για το ενδιαφέρον σας να συνεργαστούμε!', '',
-    'Τι προσφέρουμε σε agencies και freelancers:',
-    '• Φτιάχνουμε και δημοσιεύουμε posts, reels και stories για τους πελάτες σας, από τις δικές τους φωτογραφίες και βίντεο.',
-    '• Το όνομά μας δεν εμφανίζεται πουθενά που βλέπουν οι πελάτες σας: προγράμματα, PDF και αναφορές έρχονται μόνο σε εσάς, έτοιμα να τα προωθήσετε.',
-    '• Εσείς εγκρίνετε τον μήνα κάθε πελάτη με ένα ΟΚ. Με τους πελάτες σας δεν επικοινωνούμε ποτέ.',
-    '• Μία χρέωση τον μήνα για όλους τους πελάτες σας, με έκπτωση συνεργάτη στα πακέτα μας.', '',
-    'Επόμενο: βλέπουμε την αίτησή σας και σας απαντάμε μέσα σε 1–2 εργάσιμες. Μόλις εγκριθεί, παίρνετε πρόσβαση στο δικό σας ' +
-      'διαχειριστικό και δικό σας σύνδεσμο για να βάζετε πελάτες.', '',
-    'Όροι συνεργασίας: ' + FORM_.SITE + '/agency-terms.html', '', 'Για οτιδήποτε άλλο, απαντήστε σε αυτό το email.'].concat(sig ? [] : ['', 'okpublisher', FORM_.SITE]);
+  const L = r.lang === 'en' ? 'en' : 'el', first = String(r.name).split(/\s+/)[0], sig = sig_(L);
+  const T = FORM_TX_[L].agency(first, sig);
   try {
-    MailApp.sendEmail(withSig_({ to: r.email, subject: en ? 'okpublisher: partnership for agencies and freelancers' : 'okpublisher: συνεργασία για agencies και freelancers',
-      body: L.join('\n'), name: 'okpublisher', replyTo: me || undefined }, sig));
+    MailApp.sendEmail(withSig_({ to: r.email, subject: T.subject, body: T.lines.join('\n'), name: 'okpublisher', replyTo: me || undefined }, sig));
   } catch (e) { console.error('αυτόματη απάντηση agency: ' + e.message); return false; }
   cache.put(key, '1', FORM_.REPLY_EVERY_S);
   return true;
 }
+
+// ------------------------------------------------------------------ κείμενα προς τον ενδιαφερόμενο: el / en (ένας πίνακας)
+// lead(): αυτόματη απάντηση ενδιαφέροντος · agency(): απάντηση σε agency/freelancer. { subject, lines }
+const FORM_TX_ = {
+  el: {
+    lead: function (first, p, setupUrl, addon, sig) {
+      const L = [];
+      L.push('Γεια σας,', '', 'Ευχαριστούμε για το ενδιαφέρον σας για το okpublisher!');
+      if (p) {
+        L.push('Ορίστε τι περιλαμβάνει το πακέτο που διαλέξατε.', '', p.el + ' · €' + p.price + ' + ΦΠΑ τον μήνα',
+          '• ' + p.week + ' posts και ' + p.week + ' stories την εβδομάδα (περίπου ' + p.month + ' + ' + p.month + ' τον μήνα) στο Instagram και στο Facebook');
+      } else {
+        L.push('Ορίστε τα πακέτα μας.', '');
+        FORM_.PLANS.forEach(function (q) { L.push('• ' + q.el + ' · €' + q.price + ' + ΦΠΑ τον μήνα: ' + q.week + ' posts + ' + q.week + ' stories την εβδομάδα'); });
+        L.push('', 'Όλα περιλαμβάνουν:');
+      }
+      L.push('• posts, reels και stories από τις δικές σας φωτογραφίες και βίντεο', '• μία έγκριση τον μήνα με email και μηνιαία αναφορά αποτελεσμάτων',
+        '• δημοσίευση τις ώρες που είναι online οι περισσότεροι ακόλουθοί σας',
+        'Δεν περιλαμβάνονται διαφημίσεις, απαντήσεις σε μηνύματα και σχόλια, ή φωτογράφιση.', '',
+        'Μια δωρεάν εβδομάδα στη σελίδα σας', '3 posts και 3 stories στο Instagram και στο Facebook σας, δωρεάν: χωρίς κάρτα και χωρίς υποχρέωση. Χωρίς κόστος σεταρίσματος.', '',
+        'Πώς ξεκινάμε',
+        '1. Συμπληρώστε τη φόρμα σεταρίσματος: ' + setupUrl,
+        '2. Δώστε μας πρόσβαση στη σελίδα σας και φτιάξτε έναν φάκελο Google Drive με μερικές φωτογραφίες και βίντεο (οδηγίες στην ίδια σελίδα).',
+        '   Η πρόσβαση γίνεται πιο εύκολα από υπολογιστή. Αν θέλετε, το κάνουμε μαζί με απομακρυσμένη σύνδεση στον υπολογιστή σας, χωρίς χρέωση: απαντήστε σε αυτό το email.',
+        '3. Μόλις ολοκληρωθεί το σετάρισμα, ετοιμάζουμε τη δωρεάν εβδομάδα σας και σας τη στέλνουμε για ένα ΟΚ.',
+        '4. Αν σας αρέσει, διαλέγετε πακέτο, πληρώνετε με κάρτα και ξεκινάμε αμέσως. Μετά η κάρτα χρεώνεται αυτόματα κάθε μήνα την ίδια μέρα· σταματάτε όποτε θέλετε, με ένα κλικ.');
+      if (!p) L.push('', 'Δεν είστε σίγουροι ποιο πακέτο σας ταιριάζει; Απαντήστε με λίγα λόγια για την επιχείρησή σας και σας προτείνουμε.');
+      if (addon) L.push('', 'Για το γύρισμα και μοντάζ reels (πρόσθετο) σας στέλνουμε χωριστή προσφορά. Την ιδέα και το σενάριο τα δίνετε εσείς.');
+      L.push('', 'Για οτιδήποτε άλλο, απαντήστε σε αυτό το email.');
+      if (!sig) L.push('', 'okpublisher · Ένα ΟΚ τον μήνα. Τα υπόλοιπα τα κάνουμε εμείς.', FORM_.SITE);
+      return { subject: 'okpublisher: ' + (p ? 'το πακέτο «' + p.el + '»' : 'τα πακέτα') + ' και τα επόμενα βήματα', lines: L };
+    },
+    agency: function (first, sig) {
+      return { subject: 'okpublisher: συνεργασία για agencies και freelancers', lines: ['Γεια σας,', '', 'Ευχαριστούμε για το ενδιαφέρον σας να συνεργαστούμε!', '',
+        'Τι προσφέρουμε σε agencies και freelancers:',
+        '• Φτιάχνουμε και δημοσιεύουμε posts, reels και stories για τους πελάτες σας, από τις δικές τους φωτογραφίες και βίντεο.',
+        '• Το όνομά μας δεν εμφανίζεται πουθενά που βλέπουν οι πελάτες σας: προγράμματα, PDF και αναφορές έρχονται μόνο σε εσάς, έτοιμα να τα προωθήσετε.',
+        '• Εσείς εγκρίνετε τον μήνα κάθε πελάτη με ένα ΟΚ. Με τους πελάτες σας δεν επικοινωνούμε ποτέ.',
+        '• Μία χρέωση τον μήνα για όλους τους πελάτες σας, με έκπτωση συνεργάτη στα πακέτα μας.', '',
+        'Επόμενο: βλέπουμε την αίτησή σας και σας απαντάμε μέσα σε 1–2 εργάσιμες. Μόλις εγκριθεί, παίρνετε πρόσβαση στο δικό σας ' +
+          'διαχειριστικό και δικό σας σύνδεσμο για να βάζετε πελάτες.', '',
+        'Όροι συνεργασίας: ' + FORM_.SITE + '/agency-terms.html', '', 'Για οτιδήποτε άλλο, απαντήστε σε αυτό το email.'].concat(sig ? [] : ['', 'okpublisher', FORM_.SITE]) };
+    },
+  },
+  en: {
+    lead: function (first, p, setupUrl, addon, sig) {
+      const L = [];
+      L.push('Hello ' + first + ',', '', 'Thank you for your interest in okpublisher!');
+      if (p) {
+        L.push('Here is what your plan includes.', '', p.en + ' · €' + p.price + ' + VAT a month',
+          '• ' + p.week + ' posts and ' + p.week + ' stories a week (about ' + p.month + ' + ' + p.month + ' a month) on Instagram and Facebook');
+      } else {
+        L.push('Here are our plans.', '');
+        FORM_.PLANS.forEach(function (q) { L.push('• ' + q.en + ' · €' + q.price + ' + VAT a month: ' + q.week + ' posts + ' + q.week + ' stories a week'); });
+        L.push('', 'All plans include:');
+      }
+      L.push('• posts, reels and stories made from your own photos and videos', '• one approval a month by email, and a monthly results report',
+        '• publishing when most of your followers are online',
+        'Not included: ads, replies to messages and comments, or photo shoots.', '',
+        'A free week on your page', '3 posts and 3 stories on your Instagram and Facebook, free: no card, no obligation. No setup fee.', '',
+        'How we start',
+        '1. Fill in the setup form: ' + setupUrl,
+        '2. Give us access to your page and create a Google Drive folder with some photos and videos (instructions on the same page).',
+        '   Giving access is easier from a computer. If you like, we can do it together with remote access to your computer, free of charge: just reply to this email.',
+        '3. As soon as setup is complete, we prepare your free week and send it for your OK.',
+        '4. If you like it, you choose a plan, pay by card and we start right away. After that the card is charged automatically each month on the same day; stop whenever you like, with one click.');
+      if (!p) L.push('', 'Not sure which plan fits? Reply with a few words about your business and we will suggest one.');
+      if (addon) L.push('', 'For reel filming and editing (add-on) we will send you a separate quote. You provide the idea and the script.');
+      L.push('', 'For anything else, just reply to this email.');
+      if (!sig) L.push('', 'okpublisher · One monthly OK. We do the rest.', FORM_.SITE + '/#en');
+      return { subject: 'okpublisher: ' + (p ? 'the ' + p.en + ' plan' : 'our plans') + ' and next steps', lines: L };
+    },
+    agency: function (first, sig) {
+      return { subject: 'okpublisher: partnership for agencies and freelancers', lines: ['Hello ' + first + ',', '', 'Thank you for your interest in working with okpublisher!', '',
+        'What we offer agencies and freelancers:',
+        '• We create and publish posts, reels and stories for your clients, from their own photos and videos.',
+        '• Our name does not appear anywhere your clients see: programmes, PDFs and reports come only to you, ready to forward.',
+        '• You approve each client\'s month with one OK. We never contact your clients.',
+        '• One invoice a month for all your clients, with a partner discount on our plans.', '',
+        'Next: we look at your request and reply within 1–2 working days. Once approved, you get access to your partner dashboard ' +
+          'and your own link for adding clients.', '',
+        'Partner terms (English translation; the Greek text applies): ' + FORM_.SITE + '/agency-terms.html#en', '', 'For anything else, just reply to this email.']
+        .concat(sig ? [] : ['', 'okpublisher', FORM_.SITE + '/#en']) };
+    },
+  },
+};
 
 // Διπλό πάτημα: true αν η ίδια ακριβώς αποστολή ήρθε ήδη τα τελευταία DUP_S δευτερόλεπτα.
 // Έλεγχος με κλείδωμα: δύο αιτήματα που φτάνουν μαζί δεν περνούν και τα δύο.
@@ -297,7 +320,8 @@ function setup_(d) {
   // Νέες στήλες πάντα στο τέλος («Όροι», μετά τα στοιχεία τιμολόγησης): οι παλιές στήλες δεν μετακινούνται.
   const head = ['Χρόνος'].concat(FORM_.SETUP.map(function (f) { return f[1]; }), ['Κατάσταση', 'Όροι (έκδοση)'],
     FORM_.BILL.map(function (f) { return f[1]; }), ['Έλεγχος τιμολόγησης'], FORM_.EXTRA.map(function (f) { return f[1]; }), ['Δωρεάν εβδομάδα', 'Κωδικός πελάτη', 'Σύσταση', 'Ιστοσελίδα', 'Διεύθυνση καταστήματος'],
-    FORM_.YESNO.map(function (f) { return f[1]; }));
+    FORM_.YESNO.map(function (f) { return f[1]; }), ['Γλώσσα']);
+  const lang = String(d.lang || '').trim().toLowerCase() === 'en' ? 'en' : 'el';   // setup.html?lang=en → en (στήλη «Γλώσσα», από 29/11/2026)
   const x = {};
   FORM_.EXTRA.forEach(function (f) { x[f[0]] = clean_(d[f[0]], f[2]); });
   const yn = {};
@@ -314,7 +338,7 @@ function setup_(d) {
     code = clientCode_(sh, head.indexOf('ΑΦΜ') + 1, head.indexOf('Κωδικός πελάτη') + 1, b.bill_afm);
     sh.appendRow([new Date()].concat(FORM_.SETUP.map(function (f) { return safe_(r[f[0]]); }), ['νέο', terms], billCells, [billWarn || 'ΟΚ'],
       FORM_.EXTRA.map(function (f) { return safe_(x[f[0]]); }), [trial, code, ref, safe_(web), safe_(shop)],
-      FORM_.YESNO.map(function (f) { return yn[f[0]]; })));
+      FORM_.YESNO.map(function (f) { return yn[f[0]]; }), [lang]));
   } finally { lock.releaseLock(); }
   const me = Session.getEffectiveUser().getEmail();
   const help = r.message.indexOf(FORM_.HELP_TAG) === 0;
@@ -332,6 +356,7 @@ function setup_(d) {
         '\n\nΔωρεάν εβδομάδα: ' + (trial === 'ναι' ? 'ναι' : '⚠ ' + trial) +
         (ref ? '\nΣύσταση πωλητή: κωδικός ' + ref + ' (ο πωλητής φαίνεται στο διαχειριστικό)' : '') +
         '\nΔιεύθυνση καταστήματος: ' + (shop || '—') +
+        (lang === 'en' ? '\nΓλώσσα: English (en) → "language": "en" στο config.json' : '') +
         '\nΙστοσελίδα: ' + (web || '—') + (web ? ' (χρώματα/γραμματοσειρές: σε ~1 ώρα στο διαχειριστικό)' : '') +
         '\n\nΕπόμενο: config του πελάτη στο publisher-work (ο Claude), πρόσβαση σελίδας/Instagram, φάκελος Drive, token.',
     });
@@ -396,22 +421,23 @@ function setting_(name) {
 }
 
 // Η τρέχουσα υπογραφή Gmail { html, text } από την καρτέλα «Υπογραφή» του Sheet συστήματος (βλ. πάνω)· null αν δεν υπάρχει.
-function sig_() {
-  const c = CacheService.getScriptCache();
-  try { const hit = c.get('sig'); if (hit) { const o = JSON.parse(hit); return o && o.html ? o : null; } } catch (e) { /* ξανά */ }
+// L = 'en': η αγγλική υπογραφή (γραμμές 4–5 της καρτέλας, από 29/11/2026)· αν λείπει, η ελληνική.
+function sig_(L) {
+  const en = L === 'en', c = CacheService.getScriptCache(), ck = en ? 'sig:en' : 'sig';
+  try { const hit = c.get(ck); if (hit) { const o = JSON.parse(hit); return o && o.html ? o : (en ? sig_() : null); } } catch (e) { /* ξανά */ }
   let o = {};
   try {
     const id = setting_(FORM_.SIG_SHEET);
     if (/^[A-Za-z0-9_-]{20,}$/.test(id)) {
       const sh = SpreadsheetApp.openById(id).getSheetByName(FORM_.SIG_TAB);
-      if (sh && sh.getLastRow() >= 2) {
-        const v = sh.getRange(1, 2, 2, 1).getValues(), html = String(v[0][0] || '').trim(), text = String(v[1][0] || '').trim();
+      if (sh && sh.getLastRow() >= (en ? 5 : 2)) {
+        const v = sh.getRange(en ? 4 : 1, 2, 2, 1).getValues(), html = String(v[0][0] || '').trim(), text = String(v[1][0] || '').trim();
         if (html) o = { html: html, text: text || html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() };
       }
     }
   } catch (e) { console.error('Υπογραφή: ' + e.message); }
-  try { c.put('sig', JSON.stringify(o), 600); } catch (e) { /* χωρίς cache */ }
-  return o.html ? o : null;
+  try { c.put(ck, JSON.stringify(o), 600); } catch (e) { /* χωρίς cache */ }
+  return o.html ? o : (en ? sig_() : null);
 }
 
 // Προσθέτει την υπογραφή: κείμενο «-- » + κείμενο υπογραφής, και HTML (το κείμενο του email με συνδέσμους + η υπογραφή).

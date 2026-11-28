@@ -36,7 +36,7 @@ jobs:
           node-version: 22
       - name: Δοκιμές
         if: steps.gate.outputs.go == 'true'
-        run: node publisher/test/run_tests.js
+        run: node publisher/test/run_tests.js && node publisher/test/lang_sweep.js
       - name: Κλειδιά
         if: steps.gate.outputs.go == 'true'
         env:

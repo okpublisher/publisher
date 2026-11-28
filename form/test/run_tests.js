@@ -211,9 +211,9 @@ test('σετάρισμα: καρτέλα «Σεταρίσματα» + email «Σ
   assert.ok(sh);
   assert.strictEqual(sh.head[0], 'Χρόνος');
   assert.strictEqual(col(sh, 'Όροι (έκδοση)'), col(sh, 'Κατάσταση') + 1);
-  assert.deepStrictEqual(Array.from(sh.head).slice(col(sh, 'Όροι (έκδοση)') + 1, -7), BILL_HEAD, 'τα στοιχεία τιμολόγησης μετά τους όρους');
-  assert.deepStrictEqual(Array.from(sh.head).slice(-7), ['Μουσική στα reels', 'Δωρεάν εβδομάδα', 'Κωδικός πελάτη', 'Σύσταση', 'Ιστοσελίδα', 'Διεύθυνση καταστήματος',
-    'Μουσική στα stories'], 'νέες στήλες πάντα στο τέλος');
+  assert.deepStrictEqual(Array.from(sh.head).slice(col(sh, 'Όροι (έκδοση)') + 1, -8), BILL_HEAD, 'τα στοιχεία τιμολόγησης μετά τους όρους');
+  assert.deepStrictEqual(Array.from(sh.head).slice(-8), ['Μουσική στα reels', 'Δωρεάν εβδομάδα', 'Κωδικός πελάτη', 'Σύσταση', 'Ιστοσελίδα', 'Διεύθυνση καταστήματος',
+    'Μουσική στα stories', 'Γλώσσα'], 'νέες στήλες πάντα στο τέλος');
   assert.strictEqual(sh.rows[0].length, sh.head.length);
   assert.strictEqual(sh.rows[0][col(sh, 'Κατάσταση')], 'νέο');
   assert.strictEqual(sh.rows[0][col(sh, 'Όροι (έκδοση)')], 'v1-2026-11-25');
@@ -251,7 +251,7 @@ test('σετάρισμα: στοιχεία τιμολόγησης στο Sheet �
   const e = makeEnv();
   e.post(Object.assign({}, SETUP, { bill_afm: 'EL 012-345.670' }));
   const sh = e.sheets['Σεταρίσματα'], r = sh.rows[0];
-  assert.deepStrictEqual(Array.from(r.slice(-12, -7)), ['Φούρνος Δοκιμή ΙΚΕ', "'012345670", 'Δοκιμαστική ΔΟΥ', 'Οδός Δοκιμής 1, 00000 Πόλη', 'ΟΚ']);
+  assert.deepStrictEqual(Array.from(r.slice(-13, -8)), ['Φούρνος Δοκιμή ΙΚΕ', "'012345670", 'Δοκιμαστική ΔΟΥ', 'Οδός Δοκιμής 1, 00000 Πόλη', 'ΟΚ']);
   const body = e.mails[0].body;
   assert.ok(/Τιμολόγηση:\nΕπωνυμία τιμολόγησης: Φούρνος Δοκιμή ΙΚΕ\nΑΦΜ: 012345670\nΔΟΥ: Δοκιμαστική ΔΟΥ\nΔιεύθυνση τιμολόγησης: Οδός Δοκιμής 1/.test(body), body);
   assert.ok(!/⚠/.test(body));
@@ -299,7 +299,7 @@ test('καρτέλα με στήλη «Όροι» στο τέλος: τα στο
   e.post(SETUP);
   assert.deepStrictEqual(Array.from(old.head).slice(0, oldHead.length), oldHead);
   assert.deepStrictEqual(Array.from(old.head).slice(oldHead.length), BILL_HEAD.concat(['Μουσική στα reels', 'Δωρεάν εβδομάδα', 'Κωδικός πελάτη', 'Σύσταση', 'Ιστοσελίδα', 'Διεύθυνση καταστήματος',
-    'Μουσική στα stories']));
+    'Μουσική στα stories', 'Γλώσσα']));
   assert.strictEqual(old.rows[1][oldHead.length - 1], 'v1-2026-11-25');
   assert.strictEqual(old.rows[1][oldHead.length], 'Φούρνος Δοκιμή ΙΚΕ');
 });
@@ -481,7 +481,7 @@ test('διεύθυνση καταστήματος (shop_address): νέα στή�
   const e = makeEnv();
   e.post(Object.assign({}, SETUP, { shop_address: 'Τσιμισκή 10, 54623 Θεσσαλονίκη', site_url: 'fournos.gr' }));
   const st = e.sheets['Σεταρίσματα'], h = Array.from(st.head);
-  assert.deepStrictEqual(h.slice(-3, -1), ['Ιστοσελίδα', 'Διεύθυνση καταστήματος']);
+  assert.deepStrictEqual(h.slice(-4, -2), ['Ιστοσελίδα', 'Διεύθυνση καταστήματος']);
   assert.strictEqual(st.rows[0][col(st, 'Διεύθυνση καταστήματος')], 'Τσιμισκή 10, 54623 Θεσσαλονίκη');
   assert.strictEqual(st.rows[0][col(st, 'Ιστοσελίδα')], 'https://fournos.gr');
   assert.ok(e.mails.some(function (m) { return /Διεύθυνση καταστήματος: Τσιμισκή 10, 54623 Θεσσαλονίκη/.test(m.body); }));
@@ -498,7 +498,7 @@ test('μουσική στα stories: νέα στήλη ΣΤΟ ΤΕΛΟΣ (μετ
   old.getRange(1, 1, 1, oldHead.length).setValues([oldHead]);
   e.post(Object.assign({}, SETUP, { music_stories: 'Ναι', music_posts: 'Ναι', shop_address: 'Τσιμισκή 10' }));
   assert.deepStrictEqual(Array.from(old.head).slice(0, oldHead.length), oldHead, 'οι παλιές στήλες στη θέση τους');
-  assert.deepStrictEqual(Array.from(old.head).slice(oldHead.length), ['Μουσική στα stories']);
+  assert.deepStrictEqual(Array.from(old.head).slice(oldHead.length), ['Μουσική στα stories', 'Γλώσσα']);
   assert.strictEqual(old.rows[0][col(old, 'Διεύθυνση καταστήματος')], 'Τσιμισκή 10');
   assert.strictEqual(old.rows[0][col(old, 'Μουσική στα stories')], 'Ναι');
   assert.strictEqual(old.rows[0].length, old.head.length, 'τίποτα για posts');
@@ -550,6 +550,55 @@ test('appsscript.json: εφαρμογή ιστού, εκτέλεση ως ο ι�
   assert.ok(m.webapp, 'λείπει το "webapp": η νέα έκδοση θα έσπαγε τη διεύθυνση /exec');
   assert.strictEqual(m.webapp.executeAs, 'USER_DEPLOYING');
   assert.strictEqual(m.webapp.access, 'ANYONE_ANONYMOUS');
+});
+
+// ------------------------------------------------------------------ γλώσσα el / en (από 29/11/2026)
+test('γλώσσα en: αγγλική απάντηση → σύνδεσμος setup.html?lang=en (και ?p=), χωρίς «in Greek»· agency → όροι #en· αγγλική υπογραφή (γραμμές 4–5)', function () {
+  const e = makeEnv();
+  e.post(Object.assign({}, BASE, { lang: 'en', name: 'John Smith', ref: 'nik22' }));
+  const a = replies(e)[0];
+  assert.ok(/^okpublisher: the Standard plan and next steps$/.test(a.subject), a.subject);
+  assert.ok(/1\. Fill in the setup form: https:\/\/okpublisher\.gr\/setup\.html\?p=nik22&lang=en#d=/.test(a.body), a.body);
+  assert.ok(a.body.indexOf('in Greek') < 0 && /^Hello John,/.test(a.body));
+  assert.ok(!/[Ͱ-Ͽ]/.test(a.body.replace(/#d=\S+/, '')), a.body);
+  e.post(Object.assign({}, BASE, { lang: 'en', name: 'Anna', email: 'ag@example.com', type: 'agency', site_url: 'studio.com', kind: 'agency' }));
+  const g = replies(e).filter(function (m) { return m.to === 'ag@example.com'; })[0];
+  assert.ok(/agency-terms\.html#en/.test(g.body) && !/[Ͱ-Ͽ]/.test(g.body), g.body);
+  // αγγλική υπογραφή από τις γραμμές 4–5 της καρτέλας «Υπογραφή»
+  const e2 = makeEnv();
+  const st = e2.ctx.SpreadsheetApp.getActive().insertSheet('Ρυθμίσεις');
+  st.head = ['Ρύθμιση', 'Τιμή']; st.rows.push(['Sheet συστήματος', 'MAINSHEETID0123456789abcdef']);
+  e2.ctx.SpreadsheetApp.openById = function () {
+    return { getSheetByName: function (n) { return n !== 'Υπογραφή' ? null : { getLastRow: function () { return 5; },
+      getRange: function (r) { return { getValues: function () { return r === 4 ? [['<div>One monthly OK.</div>'], ['okpublisher\nOne monthly OK.']] : [['<div>Ένα ΟΚ τον μήνα.</div>'], ['okpublisher\nΈνα ΟΚ τον μήνα.']]; } }; } }; } };
+  };
+  e2.post(Object.assign({}, BASE, { lang: 'en' }));
+  e2.post(Object.assign({}, BASE, { email: 'gr@example.com' }));
+  const en = replies(e2).filter(function (m) { return m.to === 'lead@example.com'; })[0], el = replies(e2).filter(function (m) { return m.to === 'gr@example.com'; })[0];
+  assert.ok(/-- \nokpublisher\nOne monthly OK\.$/.test(en.body), en.body.slice(-120));
+  assert.ok(/-- \nokpublisher\nΈνα ΟΚ τον μήνα\.$/.test(el.body), el.body.slice(-120));
+  // χωρίς αγγλική υπογραφή (παλιά καρτέλα με 3 γραμμές): η ελληνική, όπως πριν
+  const e3 = makeEnv();
+  const st3 = e3.ctx.SpreadsheetApp.getActive().insertSheet('Ρυθμίσεις');
+  st3.head = ['Ρύθμιση', 'Τιμή']; st3.rows.push(['Sheet συστήματος', 'MAINSHEETID0123456789abcdef']);
+  e3.ctx.SpreadsheetApp.openById = function () {
+    return { getSheetByName: function () { return { getLastRow: function () { return 3; }, getRange: function () { return { getValues: function () { return [['<div>Ένα ΟΚ</div>'], ['Ένα ΟΚ']]; } }; } }; } };
+  };
+  e3.post(Object.assign({}, BASE, { lang: 'en' }));
+  assert.ok(/-- \nΈνα ΟΚ$/.test(replies(e3)[0].body));
+});
+
+test('γλώσσα: σετάρισμα από setup.html?lang=en → στήλη «Γλώσσα» = en (στο τέλος) και γραμμή στο email του okpublisher· χωρίς lang → el, email όπως πριν', function () {
+  const e = makeEnv();
+  e.post(Object.assign({}, SETUP, { lang: 'en' }));
+  e.post(Object.assign({}, SETUP, { email: 'other@example.com', bill_afm: '094014201', lang: 'el' }));
+  e.post(Object.assign({}, SETUP, { email: 'third@example.com', bill_afm: '094019245' }));
+  const sh = e.sheets['Σεταρίσματα'];
+  assert.strictEqual(sh.head[sh.head.length - 1], 'Γλώσσα');
+  assert.deepStrictEqual(sh.rows.map(function (r) { return r[r.length - 1]; }), ['en', 'el', 'el']);
+  const m = owner(e);
+  assert.ok(/\nΓλώσσα: English \(en\) → "language": "en" στο config\.json/.test(m[0].body), m[0].body);
+  assert.ok(m[1].body.indexOf('Γλώσσα:') < 0 && m[2].body.indexOf('Γλώσσα:') < 0);
 });
 
 let failed = 0;
