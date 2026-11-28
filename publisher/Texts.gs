@@ -358,6 +358,26 @@ const TX_ = {
       '\n\nΙσχύει 15 λεπτά και μία φορά. Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email.'; },
     en: function (pin, link) { return 'Your code: ' + pin + '\n\nEnter it on the dashboard page, or open the link and tap “Sign in”:\n' + link +
       '\n\nValid for 15 minutes, once. If you did not ask for it, ignore this email.'; } },
+  // Απαντήσεις του server στο διαχειριστικό όταν η σελίδα είναι στα αγγλικά (agency με "lang": "en", ή ?lang=en πριν από τη σύνδεση):
+  // ό,τι είναι γνωστό μεταφράζεται, τα υπόλοιπα μένουν όπως είναι. Στα ελληνικά η απάντηση δεν αλλάζει.
+  'adm.msg': { el: function (m) { return m; },
+    en: function (m) {
+      const M = {
+        'Αν το email έχει πρόσβαση, σας στείλαμε κωδικό. Ισχύει 15 λεπτά.': 'If this email has access, we have sent you a code. It is valid for 15 minutes.',
+        'Λάθος ή ληγμένος κωδικός. Ζητήστε νέο.': 'Wrong or expired code. Please request a new one.',
+        'Ο σύνδεσμος δεν ισχύει πια. Ζητήστε νέο με το email σας.': 'This link is no longer valid. Request a new one with your email.',
+        'Χρειάζεται ξανά σύνδεση.': 'Please sign in again.',
+        'Άγνωστη ενέργεια.': 'Unknown action.',
+        'Μόνο για διαχειριστές.': 'Administrators only.',
+        'Μόνο για διαχειριστές ή για την agency του πελάτη.': 'Only for administrators or the client’s agency.',
+        'Διάλεξε «Ναι» ή «Όχι».': 'Choose “Yes” or “No”.',
+        'Δεν άλλαξε τίποτα.': 'Nothing changed.',
+      };
+      const s = String(m == null ? '' : m);
+      if (M[s]) return M[s];
+      const mu = /^Μουσική στα stories: (ναι|όχι)\. Από το επόμενο πρόγραμμα\.$/.exec(s);
+      return mu ? 'Music in stories: ' + (mu[1] === 'ναι' ? 'yes' : 'no') + '. From the next programme.' : s;
+    } },
   'adm.code.html': { el: function (pin, link) { return '<div style="font:15px/1.6 Arial,sans-serif;color:#14162E">Ο κωδικός σας για το διαχειριστικό του okpublisher:' +
       '<p style="font:bold 32px/1.2 Arial,sans-serif;letter-spacing:6px;color:#5B21D6;margin:18px 0">' + pin + '</p>' +
       '<p>Γράψτε τον στη σελίδα, ή <a href="' + esc_(link) + '">ανοίξτε τον σύνδεσμο</a> και πατήστε «Σύνδεση».</p>' +

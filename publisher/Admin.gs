@@ -350,7 +350,7 @@ function admData_(token) {
   const mu = users[me.email] || {};
   const out = { me: { email: me.email, name: me.name, role: me.role, owner: me.owner, lang: admUserLang_(users[me.email]) }, now: new Date().toISOString(), errors: [] };
   if (mu.ref) {
-    out.me.ref = mu.ref; out.me.link = admLink_(mu.ref); out.me.setup_link = admLink_(mu.ref, 'setup.html');
+    out.me.ref = mu.ref; out.me.link = admLink_(mu.ref); out.me.setup_link = admLink_(mu.ref, 'setup.html') + (out.me.lang === 'en' ? '&lang=en' : '');
     out.me.pct = admPct_(mu.pcts, ym_(new Date()));
   }
   const agencies = agencyList_(users);
@@ -359,7 +359,7 @@ function admData_(token) {
   agencies.forEach(function (a) { agName[a.key] = a.name; });
   if (me.role === 'agency') {
     const a = agencies.filter(function (x) { return x.email === me.email; })[0];
-    try { out.me.agency = a ? admAgencyInfo_(a) : null; } catch (e) { out.me.agency = null; out.errors.push('Χρεώσεις: ' + e.message); }
+    try { out.me.agency = a ? admAgencyInfo_(a, out.me.lang) : null; } catch (e) { out.me.agency = null; out.errors.push('Χρεώσεις: ' + e.message); }
   }
 
   let L = { leads: [], setups: [] };
@@ -778,7 +778,12 @@ function admParseCsv_(t) {
 // ------------------------------------------------------------------ API για τη σελίδα του site (doPost)
 // Είσοδος: { a: "admin", act, … }. Έξοδος JSON: { ok: true, … } ή { ok: false, error, login? } (login = ξανά σύνδεση).
 function adminApi_(p) {
-  const out = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
+  // p.lang = en (σελίδα στα αγγλικά: agency με αγγλικά): τα μηνύματα message / error στα αγγλικά (tx_ «adm.msg»)· αλλιώς ίδια.
+  const PL = langNorm_(p && p.lang);
+  const out = function (o) {
+    if (PL === 'en') { if (o.message) o.message = tx_(PL, 'adm.msg', o.message); if (o.error) o.error = tx_(PL, 'adm.msg', o.error); }
+    return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+  };
   try {
     const t = p.token;
     switch (String(p.act || '')) {

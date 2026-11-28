@@ -335,12 +335,12 @@ function agencyClientPlan_(K, cfg, p, me) {
   return p.name + ' για τον ' + clientName_(K) + ': από την επόμενη χρέωση της ' + a.name + ' (€' + euros_(agencyCents_(p.name, a.disc)) + ' τον μήνα με ΦΠΑ) και την επόμενη παραγωγή.';
 }
 
-// Για τη σελίδα: η agency με την κατάστασή της.
-function admAgencyInfo_(a) {
+// Για τη σελίδα: η agency με την κατάστασή της. L: γλώσσα της σελίδας (η agency βλέπει τη δική της· ο διαχειριστής ελληνικά).
+function admAgencyInfo_(a, L) {
   const st = billState_(a.key) || null, s = st ? agencyState_(a) : null;
-  const b = st ? admBilling_(a.key) : null;
+  const b = st ? admBilling_(a.key, L) : null;
   const nd = b && b.next_date ? b.next_date : athens_(new Date(), 'yyyy-MM-dd'), nextDisc = agencyDisc_({ discs: a.discs }, nd);
-  const q = s ? agencyQuote_(s, nextDisc) : { cents: 0, lines: [], n: 0 };
+  const q = s ? agencyQuote_(s, nextDisc, L) : { cents: 0, lines: [], n: 0 };
   const later = a.discs.filter(function (x) { return x.from > athens_(new Date(), 'yyyy-MM-dd'); })[0] || null;
   return { email: a.email, name: a.name, key: a.key, disc: a.disc, disc_next: later ? { d: later.d, from: later.from } : null, link: admLink_(a.ref), setup_link: admLink_(a.ref, 'setup.html'),
     clients: s ? Object.keys(s.agency.clients).sort() : [], next_eur: q.cents / 100, lines: q.lines, paying: agencyPaying_(st),

@@ -3352,7 +3352,21 @@ test('γλώσσα en: agency με αγγλικά (χρήστης διαχειρ
   assert.ok(cm && /admin\/\?lang=en#t=/.test(cm.body), cm && cm.body);
   assert.ok(!env.mails.some(function (m) { return m.to === 'okp-client@example.com'; }), 'τίποτα στον τελικό πελάτη');
   const tokA = api(env, { act: 'pin', email: 'studio@agency.example', pin: /Code (\d{6})/.exec(cm.subject)[1] }).token;
-  assert.strictEqual(api(env, { act: 'data', token: tokA }).data.me.lang, 'en');
+  const dA = api(env, { act: 'data', token: tokA, lang: 'en' }).data;
+  assert.strictEqual(dA.me.lang, 'en');
+  // Η σελίδα της agency: σύνδεσμος σεταρίσματος στα αγγλικά, ανάλυση χρέωσης και περίοδοι στα αγγλικά
+  assert.ok(/setup\.html\?p=[a-z2-9]{5}&lang=en$/.test(dA.me.setup_link), dA.me.setup_link);
+  assert.ok(dA.me.agency.lines.length && dA.me.agency.lines.every(function (l) { return /Basic −20%/.test(l); }), JSON.stringify(dA.me.agency.lines));
+  noGreek(JSON.stringify(dA.me.agency.lines) + JSON.stringify(dA.me.agency.billing.months.map(function (m) { return m.label; })), 'agency page billing');
+  // Μηνύματα του server με lang=en: σύνδεση, λάθος κωδικός, ληγμένος σύνδεσμος, μουσική· χωρίς lang όπως πριν
+  assert.strictEqual(api(env, { act: 'login', email: 'nobody@example.com', lang: 'en' }).message, 'If this email has access, we have sent you a code. It is valid for 15 minutes.');
+  assert.strictEqual(api(env, { act: 'login', email: 'nobody@example.com' }).message, 'Αν το email έχει πρόσβαση, σας στείλαμε κωδικό. Ισχύει 15 λεπτά.');
+  assert.strictEqual(api(env, { act: 'pin', email: 'studio@agency.example', pin: '000000', lang: 'en' }).error, 'Wrong or expired code. Please request a new one.');
+  assert.strictEqual(api(env, { act: 'link', code: 'ab'.repeat(32), lang: 'en' }).error, 'This link is no longer valid. Request a new one with your email.');
+  assert.strictEqual(api(env, { act: 'data', token: 'cd'.repeat(32), lang: 'en' }).error, 'Please sign in again.');
+  const mu = api(env, { act: 'client_music', token: tokA, client: 'OKP', stories: 'Ναι', lang: 'en' });
+  assert.ok(mu.ok && /^(Music in stories: yes\. From the next programme\.|Nothing changed\.)$/.test(mu.message), JSON.stringify(mu));
+  assert.strictEqual(api(env, { act: 'client_plan', token: tokA, client: 'OKP', plan: 'Μεσαίο', lang: 'en' }).error, 'Administrators only.');
 });
 
 test('γλώσσα: διαχειριστικό — «client_lang» γράφει config.json (en ή χωρίς τιμή) και LANG_<K>· σύνδεσμος σεταρίσματος με lang=en για αγγλική επαφή', function () {
