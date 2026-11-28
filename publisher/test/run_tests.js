@@ -4,10 +4,18 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const assert = require('assert');
+const assert = process.env.LANG_SWEEP ? (function () {   // έλεγχος γλώσσας: οι ελληνικοί έλεγχοι δεν σταματούν τη ροή (lang_sweep.js)
+  const a = function () {};
+  Object.keys(require('assert')).forEach(function (k) { a[k] = function () {}; });
+  return a;
+})() : require('assert');
 
 const DIR = path.join(__dirname, '..');
 const OLD_DIR = process.env.OLD_PUBLISHER_DIR || '';   // προαιρετικά: σύγκριση με τον παλιό LS Publisher
+// GOLDEN_OUT=<αρχείο>: γράφει κάθε email/σελίδα/απάντηση JSON ανά δοκιμή, για σύγκριση πριν/μετά από μια αλλαγή κειμένων.
+const GOLD = [];
+let GOLD_TEST = '';
+function gold(kind, o) { if (process.env.GOLDEN_OUT) GOLD.push({ test: GOLD_TEST, kind: kind, o: JSON.parse(JSON.stringify(o)) }); }
 
 function fmt(d, tz, f) {
   const parts = {};
@@ -39,6 +47,7 @@ function makeEnv(opts) {
   function fetch(url, o) {
     o = o || {};
     calls.push({ url: url, method: o.method || 'get', payload: o.payload, headers: o.headers });
+    if (url.indexOf('/upload/gmail/') >= 0) gold('gmail', env.outbox ? { payload: String(o.payload || ''), outbox: true } : { payload: String(o.payload || '') });
     const qkey = Object.keys(queues).find(function (u) { return url.indexOf(u) === 0; });
     if (qkey) return queues[qkey] === null ? resp(404, 'Not found') : resp(200, queues[qkey]);
     if (url.indexOf('https://graph.facebook.com') === 0) {
@@ -107,7 +116,7 @@ function makeEnv(opts) {
       };
     } },
     UrlFetchApp: { fetch: fetch, fetchAll: function (reqs) { return reqs.map(function (r) { return fetch(r.url, r); }); } },
-    MailApp: { sendEmail: function (a, b, c) { mails.push(typeof a === 'object' ? a : { to: a, subject: b, body: c }); } },
+    MailApp: { sendEmail: function (a, b, c) { const m = typeof a === 'object' ? a : { to: a, subject: b, body: c }; gold('mail', env.outbox || env.system ? Object.assign({ outbox: !!env.outbox, system: !!env.system }, m) : m); mails.push(m); } },
     LockService: { getScriptLock: function () { return { tryLock: () => true, releaseLock: () => {} }; },
       getUserLock: function () { return { tryLock: () => true, releaseLock: () => {} }; } },
     Utilities: {
@@ -143,8 +152,8 @@ function makeEnv(opts) {
       EventType: { CLOCK: 'CLOCK' }, getService: function () { return { getUrl: () => '' }; },
     },
     DriveApp: opts.DriveApp || { getFolderById: function (id) { return folder(id, 'Φάκελος ' + id); } },
-    ContentService: { createTextOutput: function (s) { return { text: s, setMimeType: function () { return this; } }; }, MimeType: { JSON: 'json' } },
-    HtmlService: { createHtmlOutput: function (h) { const o = { html: h, title: '', setTitle: function (t) { o.title = t; return o; },
+    ContentService: { createTextOutput: function (s) { gold('text', { text: s }); return { text: s, setMimeType: function () { return this; } }; }, MimeType: { JSON: 'json' } },
+    HtmlService: { createHtmlOutput: function (h) { gold('html', { html: h }); const o = { html: h, title: '', setTitle: function (t) { o.title = t; gold('title', { title: t }); return o; },
       addMetaTag: function () { return o; }, getContent: function () { return h; } }; return o; } },
   };
   function folder(id, name) {
@@ -156,6 +165,16 @@ function makeEnv(opts) {
   fs.readdirSync(dir).filter(function (f) { return /\.gs$/.test(f); }).sort().forEach(function (f) {
     vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), ctx, { filename: f });
   });
+  // LANG_SWEEP=en: όλοι οι πελάτες (και οι σελίδες, οι agencies) στα αγγλικά — για τον έλεγχο «κανένα ελληνικό σε αγγλικό email»
+  // (publisher/test/lang_sweep.js). Οι δοκιμές που ελέγχουν ελληνικά κείμενα τότε αποτυγχάνουν: αναμενόμενο.
+  if (process.env.LANG_SWEEP === 'en' && ctx.lang_) {
+    ctx.langNorm_ = function () { return 'en'; }; ctx.lang_ = function () { return 'en'; }; ctx.admUserLang_ = function () { return 'en'; };
+    const sys0 = ctx.systemNotify_;   // προς το okpublisher: μένουν ελληνικά (σημειώνονται, δεν ελέγχονται)
+    ctx.systemNotify_ = function () { env.system = true; try { return sys0.apply(this, arguments); } finally { env.system = false; } };
+    // Κείμενα που έγραψε ο Claude στο outbox (email/notify): τα γράφει στη γλώσσα του πελάτη (RUNBOOK), όχι ο κώδικας.
+    const req0 = ctx.doRequest_;
+    ctx.doRequest_ = function () { env.outbox = true; try { return req0.apply(this, arguments); } finally { env.outbox = false; } };
+  }
   env.ctx = ctx;
   return env;
 }
@@ -2086,7 +2105,7 @@ test('διαχειριστικό: η κάρτα πελάτη έχει ημέρε
   const c = api(env, { act: 'data', token: sal }).data.clients.find(function (x) { return x.key === 'OKP'; });
   assert.ok(c, 'ο πωλητής βλέπει τον πελάτη του');
   assert.deepStrictEqual(JSON.parse(JSON.stringify([c.no_approval, c.free, c.package, c.days.posts, c.days.stories])), [true, { until: '' }, 'Βασικό', ['Τρίτη', 'Πέμπτη'], []]);
-  assert.ok('adm:clients:4' in env.cache && !('adm:clients:3' in env.cache), 'νέο κλειδί cache');
+  assert.ok('adm:clients:5' in env.cache && !('adm:clients:4' in env.cache), 'νέο κλειδί cache');
   assert.deepStrictEqual(JSON.parse(JSON.stringify(c.music)), { stories: false }, 'μουσική στα stories: χωρίς επιλογή = όχι');
 });
 
@@ -3147,11 +3166,264 @@ test('υπογραφή Gmail: στα email έγκρισης (sendMail_) με κ�
   assert.ok(e2.ctx.billingCycle.toString().indexOf('sigSync_()') >= 0, 'κάθε ώρα στον κύκλο πληρωμών');
 });
 
+// ------------------------------------------------------------------ γλώσσα πελάτη el / en (Texts.gs, από 29/11/2026)
+const GREEK = /[Ͱ-Ͽἀ-῿]/;
+const EN_NAMES = /Ωραιόκαστρο|Νέος|Learning ORE/g;   // ονόματα πελατών των δοκιμών
+function noGreek(t, what) { const x = String(t || '').replace(EN_NAMES, ''); assert.ok(!GREEK.test(x), (what || '') + ': ελληνικά σε αγγλικό κείμενο: ' + x.slice(0, 600)); }
+
+test('γλώσσα: config.json "language" → LANG_<K>· χωρίς τιμή = el· πελάτης agency = γλώσσα της agency· άγνωστη τιμή = el', function () {
+  const env = makeEnv({ props: Object.assign({}, BASE_PROPS) });
+  const c = env.ctx;
+  assert.strictEqual(c.lang_('ORE'), 'el');
+  c.langSync_('ORE', { language: 'en' });
+  assert.deepStrictEqual([env.props.LANG_ORE, c.lang_('ORE')], ['en', 'en']);
+  c.langSync_('ORE', {});
+  assert.ok(!('LANG_ORE' in env.props), 'χωρίς language → σβήνεται (el)');
+  c.langSync_('ORE', { language: 'fr' });
+  assert.strictEqual(c.lang_('ORE'), 'el');
+  env.props.AGENCY_ORE = 'AGX1'; env.props.LANG_ORE = 'en';
+  assert.strictEqual(c.lang_('ORE'), 'el', 'agency χωρίς γλώσσα → el (όχι του τελικού πελάτη)');
+  env.props.LANG_AGX1 = 'en';
+  assert.strictEqual(c.lang_('ORE'), 'en');
+  // κάθε κλειδί του πίνακα έχει el και en
+  const T = vm.runInContext('TX_', c);
+  Object.keys(T).forEach(function (k) { assert.ok('el' in T[k] && 'en' in T[k], 'λείπει γλώσσα στο ' + k); });
+  assert.strictEqual(c.planName_('Μεσαίο', 'en'), 'Standard');
+  assert.strictEqual(c.planName_('Agency · 3 πελάτες', 'en'), 'Agency · 3 clients');
+  assert.strictEqual(c.planName_('Μεσαίο', 'el'), 'Μεσαίο');
+});
+
+test('γλώσσα: οι OK-0000 και OK-0001 (publisher-work) δεν έχουν "language" → ελληνικά, ίδιος σύνδεσμος Viva και requestLang', function () {
+  const WORK = process.env.OKP_WORK || path.join(DIR, '..', '..', 'publisher-work');
+  ['OKP', 'ORE'].forEach(function (K) {
+    const f = path.join(WORK, 'clients', K, 'config.json');
+    if (!fs.existsSync(f)) return;   // χωρίς το ιδιωτικό repo δίπλα: παραλείπεται
+    const cfg = JSON.parse(fs.readFileSync(f, 'utf8'));
+    assert.ok(!('language' in cfg) || cfg.language === 'el', K + ': έχει "language"');
+  });
+  const env = billEnv('2027-01-16T10:05:00+02:00');
+  env.req({ type: 'billing_start', trial: true, trial_start: '2027-01-12', plan: 'Μεσαίο' });
+  assert.ok(env.viva.orders.every(function (o) { return o.customer.requestLang === 'el-GR' && /^okpublisher · (Βασικό|Μεσαίο|Καθημερινό) · πρώτος μήνας$/.test(o.customerTrns); }));
+  const m = CLIENT(env).pop();
+  assert.ok(/checkout\?ref=\d+&color=5B21D6(\n|:|$)/m.test(m.body) && m.body.indexOf('lang=') < 0, 'ο σύνδεσμος χωρίς lang');
+  assert.ok(/^\[Learning & Sensory Ωραιόκαστρο\] Πώς σας φάνηκε η δωρεάν εβδομάδα; Συνεχίζουμε;$/.test(m.subject));
+});
+
+test('γλώσσα en: «Συνεχίζουμε;» και υπενθυμίσεις, σύνδεσμοι Viva στα αγγλικά, πληρωμή → «We are starting!», μηνιαία χρέωση, αποτυχία, υπενθύμιση, παύση', function () {
+  const env = billEnv('2027-01-16T10:05:00+02:00', { LANG_ORE: 'en' });
+  const res = env.req({ type: 'billing_start', trial: true, trial_start: '2027-01-12', plan: 'Μεσαίο', code: 'OK-0005' });
+  assert.deepStrictEqual(Object.keys(res.links), ['Βασικό', 'Μεσαίο', 'Καθημερινό'], 'στα δεδομένα τα πακέτα μένουν ελληνικά');
+  assert.ok(env.viva.orders.every(function (o) { return o.customer.requestLang === 'en-GB' && /^okpublisher · (Basic|Standard|Daily) · first month$/.test(o.customerTrns); }),
+    JSON.stringify(env.viva.orders[0]));
+  let m = CLIENT(env).pop();
+  assert.strictEqual(m.subject, '[Learning & Sensory Ωραιόκαστρο] How was your free week? Shall we continue?');
+  assert.ok(/Standard · €310\.00 a month incl\. VAT \(4 posts \+ 4 stories a week\) · the one you chose: https:\/\/demo\.vivapayments\.com\/web\/checkout\?ref=\d+&color=5B21D6&lang=en-GB/.test(m.body), m.body);
+  assert.ok(/after 25\/1 we remove our access/.test(m.body), m.body);
+  noGreek(m.body, 'd5'); noGreek(m.htmlBody, 'd5 html');
+  env.at('2027-01-17T10:30:00+02:00'); env.ctx.billingCycle();
+  assert.strictEqual(CLIENT(env).pop().subject, '[Learning & Sensory Ωραιόκαστρο] Shall we continue?');
+  env.at('2027-01-18T11:00:00+02:00'); env.ctx.billingCycle();
+  m = CLIENT(env).pop(); assert.ok(/Your free week ends today/.test(m.subject)); noGreek(m.body, 'd7');
+  env.at('2027-01-21T11:00:00+02:00'); env.ctx.billingCycle();
+  m = CLIENT(env).pop(); assert.ok(/Last reminder: shall we continue\?/.test(m.subject)); noGreek(m.body, 'd10');
+  env.viva.paid[String(9000000000000003)] = 'TXD';
+  env.at('2027-01-22T15:00:00+02:00'); env.ctx.billingCycle();
+  m = CLIENT(env).pop();
+  assert.strictEqual(m.subject, '[Learning & Sensory Ωραιόκαστρο] We are starting! Payment received');
+  assert.ok(/We have received your payment \(Daily, €496\.00 incl\. VAT\)/.test(m.body) && /first period \(22\/1–21\/2\/2027\)/.test(m.body) &&
+    /The next charge, for the period 22\/2–21\/3\/2027, is made automatically on 22\/2\/2027\./.test(m.body) && /Payment code: PAY-\d{4} · Client: OK-0005 · Plan: Daily · Period: 22\/1–21\/2\/2027\./.test(m.body), m.body);
+  assert.ok(/Your account \(details, plan, posts, payments\): https:\/\/okpublisher\.gr\/client\/\?lang=en/.test(m.body), m.body);
+  noGreek(m.body, 'start'); noGreek(m.htmlBody, 'start html');
+  assert.ok(/>Cancel subscription</.test(m.htmlBody) || !/Διακοπή/.test(m.htmlBody));
+  const sys = SYS(env).filter(function (x) { return /Πλήρωσε μετά τη δωρεάν εβδομάδα/.test(x.subject); });
+  assert.ok(sys.length && /Καθημερινό/.test(sys[0].body), 'το okpublisher μένει ελληνικά');
+  // μηνιαία χρέωση, αποτυχία, υπενθύμιση, παύση
+  env.at('2027-02-22T10:00:00+02:00'); env.ctx.billingCycle();
+  assert.strictEqual(env.viva.charges[0].body.customerTrns, 'okpublisher · Daily · 22/2–21/3/2027');
+  m = CLIENT(env).pop();
+  assert.ok(/Subscription charged for the period 22\/2–21\/3\/2027/.test(m.subject) && /has been charged to your card/.test(m.body), m.subject); noGreek(m.body, 'charged');
+  env.viva.chargeFail = true;
+  env.at('2027-03-22T10:00:00+02:00'); env.ctx.billingCycle();
+  m = CLIENT(env).pop();
+  assert.ok(/The charge for the period 22\/3–21\/4\/2027 did not go through/.test(m.subject) && /If the payment is not made by 5\/4, posting pauses/.test(m.body), m.body);
+  assert.ok(/lang=en-GB/.test(m.body)); noGreek(m.body, 'chfail');
+  env.at('2027-03-29T10:00:00+02:00'); env.ctx.billingCycle();
+  m = CLIENT(env).pop(); assert.ok(/Payment reminder for the period 22\/3–21\/4\/2027/.test(m.subject), m.subject); noGreek(m.body, 'remind');
+  env.at('2027-04-06T10:00:00+02:00'); env.ctx.billingCycle();
+  m = CLIENT(env).pop(); assert.ok(/Posting has paused/.test(m.subject), m.subject); noGreek(m.body, 'pause');
+  assert.strictEqual(env.props.BILLING_PAUSED_ORE, 'true');
+});
+
+test('γλώσσα en: σελίδες «Cancel subscription» / «Change plan» και τα αποτελέσματά τους, email διακοπής και αλλαγής πακέτου', function () {
+  const env = billEnv('2027-02-10T12:00:00+02:00', { LANG_ORE: 'en', WEBAPP_URL: EXEC, BILLING_ORE: JSON.stringify(PAID_FEB), BILLING_KEY_ORE: 'k1' });
+  const page = env.ctx.doGet({ parameter: { a: 'stop', c: 'ORE', k: 'k1' } });
+  assert.ok(/<html lang="en">/.test(page.html) && /<h1>Cancel subscription<\/h1>/.test(page.html) && /Subscription: <b>Basic<\/b> · €186\.00 a month \(incl\. VAT\)/.test(page.html), page.html);
+  assert.ok(/posting continues through <b>February 2027<\/b>/.test(page.html) && /One moment…/.test(page.html) && /okpublisher\.gr\/#en/.test(page.html), page.html);
+  noGreek(page.html, 'cancel page'); assert.strictEqual(page.title, 'Cancel subscription · okpublisher');
+  noGreek(env.ctx.doGet({ parameter: { a: 'stop', c: 'ORE', k: 'λάθος' } }).html, 'λάθος κλειδί');
+  const r = env.ctx.billingStopWeb('ORE', 'k1');
+  assert.ok(/<b>Done\.<\/b> Your subscription ends after <b>February 2027<\/b>/.test(r), r);
+  const m = CLIENT(env).pop();
+  assert.strictEqual(m.subject, '[Learning & Sensory Ωραιόκαστρο] Your subscription ends after February 2027');
+  assert.ok(/Your subscription \(Basic\) ends after February 2027/.test(m.body)); noGreek(m.body, 'stop mail');
+  // αλλαγή πακέτου (νέα συνδρομή)
+  const env2 = billEnv('2027-02-10T12:00:00+02:00', { LANG_ORE: 'en', WEBAPP_URL: EXEC, BILLING_ORE: JSON.stringify(PAID_FEB), BILLING_KEY_ORE: 'k1' });
+  const pp = env2.ctx.doGet({ parameter: { a: 'plan', c: 'ORE', k: 'k1' } });
+  assert.ok(/<h1>Change plan<\/h1>/.test(pp.html) && /value="Μεσαίο"/.test(pp.html) && /<b>Standard<\/b> · €250 \+ VAT a month<br>4 posts and 4 stories a week/.test(pp.html) &&
+    /<i>\(current\)<\/i>/.test(pp.html) && />Confirm</.test(pp.html), pp.html);
+  noGreek(pp.html.replace(/value="[^"]*"/g, ''), 'plan page');
+  const r2 = env2.ctx.billingPlanWeb('ORE', 'k1', 'Μεσαίο');
+  assert.ok(/<b>Done\.<\/b> From <b>March 2027<\/b> your plan becomes <b>Standard<\/b> \(€310\.00 a month incl\. VAT\)/.test(r2), r2);
+  const m2 = CLIENT(env2).pop();
+  assert.ok(/Plan change to Standard from March 2027/.test(m2.subject) && /charged automatically on the 1st of the month\. Until then everything stays as it is \(Basic\)/.test(m2.body), m2.body);
+  noGreek(m2.body, 'plan mail');
+  assert.ok(/You stay on the Basic plan/.test((env2.ctx.billingPlanWeb('ORE', 'k1', 'Βασικό'), CLIENT(env2).pop().subject)));
+  assert.ok(env2.ctx.planChangeLine_('ORE', true).indexOf('Want a different plan?') >= 0);
+});
+
+test('γλώσσα en: σελίδα πελάτη — κωδικός, δεδομένα, μηνύματα, αλλαγές, αιτήματα· πριν τη σύνδεση η γλώσσα της σελίδας', function () {
+  const env = cliEnv({ LANG_ORE: 'en' });
+  env.ghStore['clients/ORE/config.json'].language = 'en';   // η πηγή: το config (το LANG_ORE συγχρονίζεται από εκεί)
+  const r0 = capi(env, { act: 'login', email: 'stranger@example.com', lang: 'en' });
+  assert.ok(/If this email belongs to one of our clients/.test(r0.message), r0.message);
+  assert.ok(/Αν το email είναι/.test(capi(env, { act: 'login', email: 'stranger2@example.com' }).message), 'σελίδα χωρίς lang → ελληνικά');
+  env.cache = {};
+  capi(env, { act: 'login', email: 'center@example.com' });
+  const m = env.mails.filter(function (x) { return x.to === 'center@example.com' && /for your okpublisher account/.test(x.subject); }).pop();
+  assert.ok(m && /^Code \d{6} for your okpublisher account$/.test(m.subject) && /okpublisher\.gr\/client\/\?lang=en#t=/.test(m.body), m && m.subject);
+  noGreek(m.body, 'code'); noGreek(m.htmlBody, 'code html');
+  const tok = capi(env, { act: 'pin', email: 'center@example.com', pin: /Code (\d{6})/.exec(m.subject)[1] }).token;
+  const d = capi(env, { act: 'data', token: tok }).data;
+  assert.deepStrictEqual([d.lang, d.plans[1].name, d.plans[1].label, d.plans[1].eur], ['en', 'Μεσαίο', 'Standard', '310.00']);
+  assert.ok(/#en$/.test(d.client.referral.link) || !d.client.referral.link);
+  assert.ok(/Please enter the times as HH:MM/.test(capi(env, { act: 'save', token: tok, fields: { times: 'custom', post_time: '25:00', story_time: '10:00' } }).error));
+  const s = capi(env, { act: 'save', token: tok, fields: { phones: '2109 123456', music: 'Κομψή' } });
+  assert.ok(s.ok && /^Saved\./.test(s.message), JSON.stringify(s));
+  const ch = CLIENT(env).filter(function (x) { return /We have updated your details/.test(x.subject); }).pop();
+  assert.ok(ch && /Phone numbers on posts: 2109 123456/.test(ch.body) && /Music style: Elegant/.test(ch.body), ch && ch.body);
+  noGreek(ch.body, 'changed');
+  const sys = SYS(env).filter(function (x) { return /Σελίδα πελάτη/.test(x.subject); }).pop();
+  assert.ok(sys && /Τηλέφωνα στα posts/.test(sys.body), 'το okpublisher ελληνικά');
+  const rq = capi(env, { act: 'request', token: tok, kind: 'billing', data: { name: 'X', afm: '123', doy: 'Α', address: 'Β' } });
+  assert.ok(/The VAT number \(ΑΦΜ\) does not look right/.test(rq.error), rq.error);
+  const rq2 = capi(env, { act: 'request', token: tok, kind: 'other', data: { message: 'Please call me' } });
+  assert.strictEqual(rq2.message, 'Sent. We will write to you as soon as it is done.');
+  const rm = CLIENT(env).filter(function (x) { return /We have received your request: Other request/.test(x.subject); }).pop();
+  assert.ok(rm, 'email αιτήματος'); noGreek(rm.body, 'request');
+  assert.strictEqual(capi(env, { act: 'data', token: tok }).data.client.log[0].title, 'Other request');
+  assert.ok(/Please sign in again/.test(capi(env, { act: 'data', token: 'f'.repeat(64), lang: 'en' }).error));
+});
+
+test('γλώσσα en: μηνιαία αναφορά στα αγγλικά (χιλιάδες με κόμμα), ελληνική όπως πριν χωρίς language', function () {
+  const env = insightsEnv({ now: '2027-01-01T10:00:00+02:00', props: { LANG_ORE: 'en' } });
+  env.ctx.insightsCycle();
+  const raw = env.sent.length ? env.sent[env.sent.length - 1].raw : '';
+  const text = mimePart(raw, 'text/plain'), html = mimePart(raw, 'text/html');
+  assert.ok(/Report for December 2026/.test(text) && /What was published/.test(text) && /accounts saw your content/.test(text), text);
+  assert.ok(/For any questions, just reply to this email\./.test(text), text);
+  noGreek(text, 'report'); noGreek(html, 'report html');
+});
+
+test('γλώσσα en: agency με αγγλικά (χρήστης διαχειριστικού) → καλωσόρισμα, «Χρέωση» με ανάλυση, πληρωμή, κωδικός· ο τελικός πελάτης δεν παίρνει τίποτα', function () {
+  const env = actEnv();
+  env.ghStore['clients'] = [{ name: 'ORE', type: 'dir' }, { name: 'OKP', type: 'dir' }];
+  const r0 = env.act({ act: 'save_user', email: 'studio@agency.example', name: 'Studio X', role: 'agency', pct: '20', lang: 'en' });
+  assert.ok(r0.ok, JSON.stringify(r0));
+  const u = JSON.parse(env.props.ADMIN_USERS)['studio@agency.example'], KA = 'AG' + u.ref.toUpperCase();
+  assert.deepStrictEqual([u.lang, env.props['LANG_' + KA]], ['en', 'en']);
+  const w = env.mails.filter(function (m) { return m.to === 'studio@agency.example' && /Welcome to okpublisher \(agency\)/.test(m.subject); })[0];
+  assert.ok(w && /setup\.html\?p=[a-z2-9]{5}&lang=en/.test(w.body) && /agency-terms\.html#en/.test(w.body) && /admin\/\?lang=en/.test(w.body), w && w.body);
+  noGreek(w.body, 'agency welcome');
+  env.act({ act: 'client_agency', client: 'OKP', email: 'studio@agency.example' });
+  const r = env.act({ act: 'agency_charge', email: 'studio@agency.example' });
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.strictEqual(env.viva.orders.pop().customer.requestLang, 'en-GB');
+  const m1 = env.mails.filter(function (m) { return m.to === 'studio@agency.example' && /Partnership payment/.test(m.subject); }).pop();
+  assert.ok(m1 && /Breakdown:\n• okpublisher \(OKP\): Basic −20% · €148\.80/.test(m1.body) && /Total: €148\.80 a month incl\. VAT/.test(m1.body) && /Pay: https/.test(m1.body), m1 && m1.body);
+  noGreek(m1.body, 'agency c1'); noGreek(m1.htmlBody, 'agency c1 html');
+  env.viva.paid[String(9000000000000000 + env.viva.n)] = 'TXA';
+  env.ctx.billingCycle();
+  const m2 = env.mails.filter(function (m) { return m.to === 'studio@agency.example' && /We are starting/.test(m.subject); }).pop();
+  assert.ok(m2 && /preparing the programmes for the first period/.test(m2.body), m2 && m2.body);
+  noGreek(m2.body, 'agency start');
+  env.cache = {};
+  api(env, { act: 'login', email: 'studio@agency.example' });
+  const cm = env.mails.filter(function (m) { return m.to === 'studio@agency.example' && /^Code \d{6} for the okpublisher dashboard$/.test(m.subject); }).pop();
+  assert.ok(cm && /admin\/\?lang=en#t=/.test(cm.body), cm && cm.body);
+  assert.ok(!env.mails.some(function (m) { return m.to === 'okp-client@example.com'; }), 'τίποτα στον τελικό πελάτη');
+  const tokA = api(env, { act: 'pin', email: 'studio@agency.example', pin: /Code (\d{6})/.exec(cm.subject)[1] }).token;
+  assert.strictEqual(api(env, { act: 'data', token: tokA }).data.me.lang, 'en');
+});
+
+test('γλώσσα: διαχειριστικό — «client_lang» γράφει config.json (en ή χωρίς τιμή) και LANG_<K>· σύνδεσμος σεταρίσματος με lang=en για αγγλική επαφή', function () {
+  const env = actEnv();
+  let r = env.act({ act: 'client_lang', client: 'ORE', lang: 'en' });
+  assert.ok(r.ok && /English/.test(r.message), JSON.stringify(r));
+  assert.deepStrictEqual([env.gh('clients/ORE/config.json').language, env.props.LANG_ORE], ['en', 'en']);
+  assert.ok(SYS(env).some(function (m) { return /^\[okpublisher\] Γλώσσα: /.test(m.subject); }));
+  const d = env.act({ act: 'data' }).data;
+  assert.strictEqual(d.clients.find(function (c) { return c.key === 'ORE'; }).lang, 'en');
+  r = env.act({ act: 'client_lang', client: 'ORE', lang: 'el' });
+  assert.ok(r.ok && !('language' in env.gh('clients/ORE/config.json')) && !('LANG_ORE' in env.props), JSON.stringify(r));
+  assert.ok(!env.act({ act: 'client_lang', client: 'ORE', lang: 'de' }).ok);
+  const users = JSON.stringify({ 'nikos@example.com': { role: 'sales', name: 'Ν', ref: 'nik22', pcts: [] } });
+  const csv = 'Χρόνος,Όνομα,Επιχείρηση,Email,Τηλέφωνο,Πακέτο,Instagram/Facebook,Μήνυμα,Γλώσσα,Κατάσταση,Πηγή,Νέα,Σύσταση\r\n' +
+    '26/11/2026 10:00:00,John,Bakery,john@example.com,,Μεσαίο,@bakery,Hi,en,νέο,,,\r\n26/11/2026 11:00:00,Μαρία,Φούρνος,m@example.com,,Βασικό,,,el,νέο,,,\r\n';
+  const env2 = admEnv({ ADMIN_USERS: users }, { leadsCsv: csv });
+  const tok = env2.loginAs('system@example.com');
+  const L = api(env2, { act: 'data', token: tok }).data.leads;
+  const en = L.find(function (l) { return l.email === 'john@example.com'; }), el = L.find(function (l) { return l.email === 'm@example.com'; });
+  assert.ok(/setup\.html\?lang=en#d=/.test(en.setup_link), en.setup_link);
+  assert.ok(/setup\.html#d=/.test(el.setup_link), el.setup_link);
+});
+
+test('γλώσσα en: υπογραφή — η ίδια του Gmail με μεταφρασμένες φράσεις και #en· στην καρτέλα «Υπογραφή» γραμμές 4–5 για τη φόρμα', function () {
+  const env = sigEnv();
+  const en = env.ctx.sigEn_(env.ctx.sig_());
+  assert.ok(/One monthly OK\./.test(en.html) && /href="https:\/\/okpublisher\.gr\/#en"/.test(en.html) && /img\/mark\.png/.test(en.html), en.html);
+  assert.ok(!GREEK.test(en.text), en.text);
+  env.ctx.sigSync_();
+  const tab = env.ctx.SpreadsheetApp.getActive().getSheetByName('Υπογραφή');
+  assert.deepStrictEqual([tab.rows[3][0], tab.rows[4][0]], ['HTML (EN)', 'Κείμενο (EN)']);
+  assert.strictEqual(tab.rows[4][1], en.text);
+  assert.strictEqual(env.ctx.sigSync_(), false, 'ίδιες: δεν ξαναγράφει');
+  const o = env.ctx.withSig_({ body: 'Hi', htmlBody: '<p>Hi</p>' }, false, null, 'en');
+  assert.ok(/-- \nokpublisher\nOne monthly OK\.\nokpublisher\.gr/.test(o.body), o.body);
+  const o2 = env.ctx.withSig_({ body: 'Γεια', htmlBody: '<p>Γεια</p>' }, false, null, 'el');
+  assert.ok(/Ένα ΟΚ τον μήνα\./.test(o2.body), 'ελληνικά όπως πριν');
+});
+
+test('γλώσσα en — σενάριο: δοκιμαστικός πελάτης (TEST_CLIENTS) με "language": "en" → email έγκρισης με αγγλική γραμμή πακέτου, «Συνεχίζουμε;» και σύνδεσμος πληρωμής στα αγγλικά', function () {
+  const env = approvalEnv({ gh: {
+    'clients/TSE/config.json': JSON.stringify({ key: 'TSE', name: 'Test Bakery', language: 'en', approver_to: 'owner@bakery.example', approvers: ['owner@bakery.example'] }),
+    'clients/TSE/outbox/2027-01-02-send.json': JSON.stringify({ type: 'email', subject: 'Test Bakery — Social programme January 2027 for approval',
+      text: 'Hello,\n\nHere is your programme.\n\n{{PLAN_CHANGE_LINE}}', html: '<p>Hello,</p><p>Here is your programme.</p>{{PLAN_CHANGE_LINE}}' }),
+  }, props: { TEST_CLIENTS: 'TSE', NOTIFY_TO_TSE: 'owner@bakery.example', NAME_TSE: 'Test Bakery' } });
+  env.ctx.approvalCycle();
+  assert.strictEqual(env.props.LANG_TSE, 'en', 'η γλώσσα από το config στον πρώτο κύκλο');
+  const raw = env.sent[0].raw;
+  assert.ok(/^To: owner@bakery\.example/m.test(raw));
+  // συνδρομή μετά την έγκριση (billing_start από τον Claude): «Συνεχίζουμε;» στα αγγλικά
+  Object.assign(env.props, VIVA_PROPS);
+  const v = vivaFake(), f0 = env.ctx.UrlFetchApp.fetch;
+  env.ctx.UrlFetchApp.fetch = function (url, o) { const r = v.fetch(url, o || {}, function (code, body) { const t = JSON.stringify(body); return { getResponseCode: function () { return code; }, getContentText: function () { return t; } }; }); return r || f0(url, o); };
+  const res = {};
+  env.ctx.doRequest_('TSE', { type: 'billing_start', trial: true, trial_start: athens(env), plan: 'Βασικό' }, res);
+  const m = env.mails.filter(function (x) { return x.to === 'owner@bakery.example'; }).pop();
+  assert.ok(m && /How was your free week\? Shall we continue\?|Shall we continue\?|Your free week ends today/.test(m.subject), m && m.subject);
+  assert.ok(/Basic · €186\.00 a month incl\. VAT/.test(m.body) && /lang=en-GB/.test(m.body), m.body);
+  noGreek(m.body.replace(/Test Bakery/g, ''), 'scenario offer');
+  assert.ok(v.orders.every(function (o) { return o.customer.requestLang === 'en-GB'; }));
+  function athens(e) { return new Date(e.nowMs - 4 * 86400000).toISOString().slice(0, 10); }
+});
+
 // ------------------------------------------------------------------ εκτέλεση
 let failed = 0;
 tests.forEach(function (t) {
+  GOLD_TEST = t.name;
   try { t.fn(); console.log('✓ ' + t.name); }
   catch (e) { failed++; console.log('✗ ' + t.name + '\n    ' + (e.stack || e.message).split('\n').slice(0, 4).join('\n    ')); }
 });
 console.log('\n' + (tests.length - failed) + '/' + tests.length + ' δοκιμές πέρασαν');
+if (process.env.GOLDEN_OUT) fs.writeFileSync(process.env.GOLDEN_OUT, JSON.stringify(GOLD));
 process.exit(failed ? 1 : 0);

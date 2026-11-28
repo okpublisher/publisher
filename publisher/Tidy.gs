@@ -64,7 +64,7 @@ function dedupeOnly_(K, deadline) {
   });
   const groups = {};
   files.forEach(function (f) { const k = f.md5 + '|' + f.size; (groups[k] = groups[k] || []).push(f); });
-  const ops = [], lines = [];
+  const ops = [], lines = [], L = lang_(K);
   Object.keys(groups).forEach(function (k) {
     const g = groups[k];
     if (g.length < 2) return;
@@ -75,17 +75,14 @@ function dedupeOnly_(K, deadline) {
     const keep = g[0];
     g.slice(1).forEach(function (f) {
       ops.push(f.mine ? { type: 'trash', id: f.id } : { type: 'unlink', id: f.id, from: f.parent });
-      lines.push('• ' + f.path.join(' / ') + '  (ίδιο με: ' + keep.path.join(' / ') + ')');
+      lines.push('• ' + f.path.join(' / ') + tx_(L, 'dup.same') + keep.path.join(' / ') + ')');
     });
   });
   if (!ops.length) { console.log('[' + K + '] Κανένα διπλότυπο σε ' + files.length + ' αρχεία.'); return 0; }
   const x = tidyExec_(ops, deadline);
   console.log('[' + K + '] Διπλότυπα: ' + x.ok + '/' + ops.length + ' αφαιρέθηκαν (σε ' + files.length + ' αρχεία).');
-  notify_(K, 'Διπλότυπα στο υλικό: ' + x.ok,
-    'Βρέθηκαν και αφαιρέθηκαν από τον φάκελο υλικού ' + x.ok + ' αρχεία που υπήρχαν ήδη (ίδιο ακριβώς περιεχόμενο):\n\n' +
-    lines.slice(0, 60).join('\n') + (lines.length > 60 ? '\n… και άλλα ' + (lines.length - 60) : '') +
-    '\n\nΤίποτα δεν σβήστηκε: όσα είχατε ανεβάσει εσείς βγήκαν μόνο από τον φάκελο και μένουν στο Drive σας.' +
-    (x.ok < ops.length ? '\n\nΚάποια δεν αφαιρέθηκαν (' + (ops.length - x.ok) + '), θα ξαναδοκιμάσει αύριο.' : ''));
+  notify_(K, tx_(L, 'dup.subj', x.ok), tx_(L, 'dup.body', x.ok, lines.slice(0, 60).join('\n'), lines.length > 60 ? lines.length - 60 : 0,
+    x.ok < ops.length ? ops.length - x.ok : 0));
   return x.ok;
 }
 

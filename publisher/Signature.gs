@@ -8,6 +8,30 @@
  *     ενημερώνεται κάθε ώρα (sigSync_, κύκλος πληρωμών). Η φόρμα βρίσκει το Sheet από τη «Ρυθμίσεις» → «Sheet συστήματος».
  */
 const SIG_ = { CACHE_KEY: 'sig:1', CACHE_S: 1800, FAIL_S: 600, TAB: 'Υπογραφή' };
+// Αγγλική υπογραφή (από 29/11/2026): η ίδια υπογραφή του Gmail με τις ελληνικές φράσεις μεταφρασμένες (Texts.gs, «sig.en») και
+// τους συνδέσμους του okpublisher.gr στο #en. Αλλαγή της υπογραφής στο Gmail → αλλάζει και η αγγλική· νέα ελληνική φράση
+// χωρίς μετάφραση → μένει ελληνική και πάει μία ειδοποίηση στο okpublisher. Η φόρμα τη διαβάζει από τις γραμμές 4–5 της καρτέλας.
+function sigEn_(s) {
+  if (!s || !s.html) return s;
+  const map = tx_('en', 'sig.en'), keys = Object.keys(map).sort(function (a, b) { return b.length - a.length; });
+  const tr = function (t) {
+    t = String(t || '');
+    keys.forEach(function (k) { t = t.split(k).join(map[k]); });
+    return t.replace(/https:\/\/okpublisher\.gr\/?(?=["'\s<]|$)/g, 'https://okpublisher.gr/#en');
+  };
+  const o = { html: tr(s.html), text: tr(s.text) };
+  if (/[\u0370-\u03FF\u1F00-\u1FFF]/.test(o.text)) {
+    try {
+      if (prop_('SIG_EN_WARNED', '') !== o.text.slice(0, 300)) {
+        P_().setProperty('SIG_EN_WARNED', o.text.slice(0, 300));
+        systemNotify_('Υπογραφή: λείπει αγγλική μετάφραση', 'Η υπογραφή του Gmail έχει φράση χωρίς μετάφραση για τα αγγλικά email:\n\n' + o.text +
+          '\n\nΠρόσθεσέ την στο «sig.en» του publisher/Texts.gs (πες το στο Claude). Ως τότε τα αγγλικά email έχουν αυτό το κομμάτι στα ελληνικά.');
+      }
+    } catch (e) { /* μόνο η ειδοποίηση */ }
+  }
+  return o;
+}
+
 
 // { html, text } ή null (χωρίς υπογραφή / Gmail μη διαθέσιμο και καμία παλιά).
 function sig_() {
@@ -47,9 +71,10 @@ function sigTextHtml_(t) {
 
 // Προσθέτει την υπογραφή σε { body/text, htmlBody/html }. noSig = true (π.χ. πελάτης agency) → όπως είναι.
 // keys: ['body', 'htmlBody'] για MailApp, ['text', 'html'] για sendMail_.
-function withSig_(o, noSig, keys) {
+// L = 'en': η αγγλική υπογραφή (sigEn_).
+function withSig_(o, noSig, keys, L) {
   if (noSig) return o;
-  const s = sig_();
+  const s = L === 'en' ? sigEn_(sig_()) : sig_();
   if (!s) return o;
   const kt = (keys || ['body', 'htmlBody'])[0], kh = (keys || ['body', 'htmlBody'])[1];
   const text = String(o[kt] || (o[kh] ? htmlToText_(o[kh]) : ''));
@@ -60,17 +85,20 @@ function withSig_(o, noSig, keys) {
 }
 
 // Email προς τα έξω (όχι πελάτη agency) με την υπογραφή του Gmail.
-function mailOut_(o) { MailApp.sendEmail(withSig_(o)); }
+function mailOut_(o, L) { MailApp.sendEmail(withSig_(o, false, null, L)); }
 
 // Κάθε ώρα: η τρέχουσα υπογραφή στην καρτέλα «Υπογραφή» αυτού του Sheet (για τη φόρμα του site). Γράφει μόνο όταν αλλάξει.
 function sigSync_() {
-  const s = sig_() || { html: '', text: '' };
+  const s = sig_() || { html: '', text: '' }, en = s.html ? sigEn_(s) : { html: '', text: '' };
   const ss = SpreadsheetApp.getActive();
   let sh = ss.getSheetByName(SIG_.TAB);
   if (!sh) sh = ss.insertSheet(SIG_.TAB);
-  const cur = sh.getLastRow() >= 2 ? sh.getRange(1, 2, 2, 1).getValues() : [[''], ['']];
-  if (String(cur[0][0]) === s.html && String(cur[1][0]) === s.text) return false;
-  sh.getRange(1, 1, 3, 2).setValues([['HTML', s.html], ['Κείμενο', s.text],
-    ['Ενημέρωση', 'Γράφεται μόνο του κάθε ώρα από την υπογραφή του Gmail (Signature.gs). Μην το αλλάζεις εδώ: ' + new Date().toISOString()]]);
+  const cur = sh.getLastRow() >= 2 ? sh.getRange(1, 2, 5, 1).getValues() : [[''], [''], [''], [''], ['']];
+  const at = function (i) { return String((cur[i] && cur[i][0]) || ''); };
+  if (at(0) === s.html && at(1) === s.text && at(3) === en.html && at(4) === en.text) return false;
+  // Γραμμές 4–5: η αγγλική υπογραφή (για τις αγγλικές απαντήσεις της φόρμας).
+  sh.getRange(1, 1, 5, 2).setValues([['HTML', s.html], ['Κείμενο', s.text],
+    ['Ενημέρωση', 'Γράφεται μόνο του κάθε ώρα από την υπογραφή του Gmail (Signature.gs). Μην το αλλάζεις εδώ: ' + new Date().toISOString()],
+    ['HTML (EN)', en.html], ['Κείμενο (EN)', en.text]]);
   return true;
 }

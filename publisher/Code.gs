@@ -137,7 +137,7 @@ function notify_(K, subject, text, html) {
   try {
     const m = { to: to, subject: '[' + clientName_(K) + '] ' + subject, body: text, name: CFG.SENDER_NAME };
     if (html) m.htmlBody = html;
-    MailApp.sendEmail(withSig_(m, !!agencyOf_(K)));     // υπογραφή Gmail (Signature.gs)· όχι σε πελάτη agency
+    MailApp.sendEmail(withSig_(m, !!agencyOf_(K), null, lang_(K)));     // υπογραφή Gmail (Signature.gs)· όχι σε πελάτη agency
   } catch (e) { console.error('email failed: ' + e.message); }
 }
 
@@ -291,7 +291,8 @@ function publishItem_(item) {
     const k = 'TRIAL_REJECTED_' + item.client;
     if (!prop_(k, '')) {
       P_().setProperty(k, new Date().toISOString());
-      notify_(item.client, 'Trial reel δεν έγινε δεκτό', 'Το Instagram δεν δέχτηκε το ' + item.id + ' ως δοκιμαστικό reel και δημοσιεύτηκε ως κανονικό.\n\n' + e.message);
+      const L = lang_(item.client);
+      notify_(item.client, tx_(L, 'pub.trial.subj'), tx_(L, 'pub.trial.body', item.id, e.message));
     }
     return r;
   }
@@ -398,7 +399,7 @@ function runClient_(K, q, S, now, start) {
       if (late > CFG.LATE_LIMIT_MIN) {
         S.setProperty(ks, now.toISOString());
         log_(item, t.label + ': ΠΑΡΑΛΕΙΦΘΗΚΕ', 'Καθυστέρηση ' + Math.round(late) + ' λεπτά');
-        notify_(K, 'Παραλείφθηκε ' + item.id + ' (' + t.label + ')', 'Το ' + item.id + ' δεν δημοσιεύτηκε στο ' + t.label + ' γιατί πέρασαν ' + Math.round(late) + ' λεπτά από την ώρα του.');
+        notify_(K, tx_(lang_(K), 'pub.skip.subj', item.id, t.label), tx_(lang_(K), 'pub.skip.body', item.id, t.label, Math.round(late)));
         continue;
       }
       const isVideo = item.type === 'REEL' || !!item.video;
@@ -415,7 +416,7 @@ function runClient_(K, q, S, now, start) {
         log_(item, t.label + ': ΣΦΑΛΜΑ ' + n + '/' + CFG.MAX_FAILS, e.message);
         if (n >= CFG.MAX_FAILS) {
           S.setProperty(ks, now.toISOString());
-          notify_(K, 'Απέτυχε ' + item.id + ' (' + t.label + ')', 'Το ' + item.id + ' απέτυχε ' + n + ' φορές στο ' + t.label + ' και δεν θα ξαναδοκιμαστεί.\n\n' + e.message);
+          notify_(K, tx_(lang_(K), 'pub.fail.subj', item.id, t.label), tx_(lang_(K), 'pub.fail.body', item.id, n, t.label, e.message));
         }
       }
     }
@@ -474,10 +475,9 @@ function queueEndCheck_(K, q, S, now) {
   const daysLeft = last ? (new Date(last.publish_at) - now) / 864e5 : 0;
   if (daysLeft >= CFG.QUEUE_WARN_DAYS) return;
   S.setProperty(pk, key);
-  notify_(K, 'Η ουρά τελειώνει ' + (last ? 'στις ' + athens_(new Date(last.publish_at), 'd/M') : 'τώρα'),
-    (last ? 'Η τελευταία προγραμματισμένη δημοσίευση είναι ' + last.id + ' (' + athens_(new Date(last.publish_at), 'd/M HH:mm') + ').'
-      : 'Δεν υπάρχει καμία επόμενη δημοσίευση στην ουρά.') +
-    '\nΑν το πακέτο του επόμενου μήνα δεν έχει εγκριθεί ακόμα, δείτε το email έγκρισης.');
+  const L = lang_(K);
+  notify_(K, tx_(L, 'qend.subj', last ? athens_(new Date(last.publish_at), 'd/M') : ''),
+    tx_(L, 'qend.body', last ? last.id : '', last ? athens_(new Date(last.publish_at), 'd/M HH:mm') : ''));
 }
 
 // Σβήνει σημειώσεις κατάστασης για ό,τι δεν είναι πια σε καμία ουρά και είναι παλιότερο από STATUS_KEEP_DAYS

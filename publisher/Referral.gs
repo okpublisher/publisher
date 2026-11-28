@@ -31,7 +31,7 @@ function referralCode_(K) {
   P_().setProperty('REFCODE_' + K, c);
   return c;
 }
-function referralLink_(K) { const c = referralCode_(K); return c ? REFERRAL_.SITE + '?p=' + c : ''; }
+function referralLink_(K, L) { const c = referralCode_(K); return c ? REFERRAL_.SITE + '?p=' + c + (L === 'en' ? '#en' : '') : ''; }
 function referralCredit_(K) { return Number(cprop_(K, 'REFERRAL_CREDIT', '0')) || 0; }
 // Ποιος πελάτης έχει αυτόν τον κωδικό ('' αν κανείς).
 function referralOwner_(code) {
@@ -72,10 +72,8 @@ function referralAward_(K2, st) {
   P_().setProperty('REFERRAL_COUNT_' + K, String((Number(cprop_(K, 'REFERRAL_COUNT', '0')) || 0) + 1));
   P_().setProperty('REFERRAL_DONE_' + K2, K);
   billLog_(K, '', REFERRAL_.CENTS, 'σύσταση: έκπτωση', 'από ' + K2 + ' (' + code + ')· σε αναμονή €' + euros_(credit), '');
-  notify_(K, 'Ευχαριστούμε για τη σύσταση!', 'Μια επιχείρηση που ήρθε από τον σύνδεσμό σας ξεκίνησε συνεργασία μαζί μας. Ευχαριστούμε!\n\n' +
-    'Σας χαρίζουμε €' + euros_(REFERRAL_.CENTS) + ' (με ΦΠΑ): αφαιρούνται αυτόματα από την επόμενη χρέωσή σας' +
-    (credit > REFERRAL_.CENTS ? ' (σύνολο σε αναμονή: €' + euros_(credit) + ')' : '') + '. Δεν χρειάζεται να κάνετε τίποτα.\n\n' +
-    'Ο σύνδεσμός σας για κάθε επόμενη σύσταση: ' + referralLink_(K));
+  const L = lang_(K);
+  notify_(K, tx_(L, 'ref.thanks.subj'), tx_(L, 'ref.thanks.body', euros_(REFERRAL_.CENTS, L), credit > REFERRAL_.CENTS ? euros_(credit, L) : '', referralLink_(K, L)));
   systemNotify_('Σύσταση: ' + K + ' ← ' + K2, clientName_(K) + ' (' + K + ') σύστησε ' + clientName_(K2) + ' (' + K2 + ', ' + code + '), που πλήρωσε. ' +
     'Έκπτωση €' + euros_(REFERRAL_.CENTS) + ' στην επόμενη χρέωση του ' + K + ' (σε αναμονή: €' + euros_(credit) + ').');
   return K;
@@ -93,10 +91,10 @@ function referralApply_(K, st, m) {
     billCode_(K, st);
     billSave_(K, st);
     billLog_(K, m, 0, 'σύσταση: χωρίς χρέωση', 'έκπτωση €' + euros_(use), '', rec.pay);
-    billNotify_(K, 'Αυτόν τον μήνα δεν χρεώνεστε', 'Ευχαριστούμε για τη σύστασή σας! Η συνδρομή σας για ' + perFor_(st, m) + ' (' + st.plan + ', €' +
-      euros_(st.amount) + ' με ΦΠΑ) καλύπτεται από την έκπτωση σύστασης, οπότε δεν χρεώνουμε την κάρτα σας. Οι δημοσιεύσεις συνεχίζονται κανονικά.' +
-      (credit - use > 0 ? ' Σας μένουν €' + euros_(credit - use) + ' για την επόμενη χρέωση.' : '') + '\n\n' + nextChargeText_(st, m) +
-      '\n\nΚωδικός πληρωμής: ' + rec.pay + (st.code ? ' · Πελάτης: ' + st.code : '') + ' · Πακέτο: ' + st.plan + ' · ' + perNom_(st, m) + ' · €0,00.');
+    const L = lang_(K);
+    billNotify_(K, tx_(L, 'ref.free.subj'), tx_(L, 'ref.free.body', perFor_(st, m, L), planName_(st.plan, L), euros_(st.amount, L),
+      credit - use > 0 ? euros_(credit - use, L) : '', nextChargeText_(st, m, L),
+      tx_(L, 'paid.line', rec.pay, st.code, planName_(st.plan, L), perNom_(st, m, L)).replace(/\.$/, ' · €' + euros_(0, L) + '.')));
     return true;
   }
   st.amount_full = st.amount;
@@ -112,6 +110,7 @@ function referralLine_(K) {
   if (agencyOf_(K) || (st && st.agency)) return '';
   let link = '';
   try { link = referralLink_(K); } catch (e) { link = ''; }
-  return link ? 'Συστήστε μας: για κάθε επιχείρηση που ξεκινά από τον σύνδεσμό σας, €' + euros_(REFERRAL_.CENTS) +
-    ' (με ΦΠΑ) έκπτωση στην επόμενη χρέωσή σας: ' + link : '';
+  const L = lang_(K);
+  if (link && L === 'en') link += '#en';
+  return link ? tx_(L, 'ref.line', euros_(REFERRAL_.CENTS, L), link) : '';
 }

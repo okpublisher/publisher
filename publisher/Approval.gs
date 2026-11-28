@@ -356,7 +356,7 @@ function sendMail_(K, o) {
     refs = ((hdr_(target, 'References') || '') + ' ' + inReplyTo).trim();
     if (!subject) subject = 'Re: ' + hdr_(msgs[0], 'Subject').replace(/^((re|απ|ΑΠ|Απ)\s*:\s*)+/i, '');
   }
-  const sg = withSig_({ text: o.text, html: o.html }, !!agencyOf_(K), ['text', 'html']);   // υπογραφή Gmail· όχι σε πελάτη agency
+  const sg = withSig_({ text: o.text, html: o.html }, !!agencyOf_(K), ['text', 'html'], lang_(K));   // υπογραφή Gmail· όχι σε πελάτη agency
   const mime = mime_({ from: me, to: to, subject: subject, text: sg.text, html: sg.html, attachments: o.attachments,
     inReplyTo: inReplyTo, references: refs });
   const bnd = 'okp_up_' + Utilities.getUuid().replace(/-/g, '');
@@ -394,6 +394,7 @@ function approvers_(K, cache) {
   try {
     const cfg = ghJson_('clients/' + K + '/config.json');
     if (cfg) list = list.concat(cfg.approvers || [], cfg.approver_to ? [cfg.approver_to] : []);
+    if (cfg) langSync_(K, cfg);   // γλώσσα των email (Texts.gs): ένας κύκλος έγκρισης μετά την αλλαγή του config
   } catch (e) { /* χωρίς config στο repo: μόνο από τις Ιδιότητες */ }
   list = list.concat(String(cprop_(K, 'APPROVERS', '')).split(','), String(cprop_(K, 'NOTIFY_TO', '')).split(','));
   list = list.map(function (s) { return String(s || '').trim().toLowerCase(); })

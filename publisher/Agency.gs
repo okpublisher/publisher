@@ -19,7 +19,7 @@
  *     στην προηγούμενη περίοδο (από τη μέρα που μπήκαν ως το τέλος της). Χωρίς πελάτες: καμία χρέωση εκείνη την περίοδο.
  *   - Απλήρωτη agency → παύση των δημοσιεύσεων όλων των πελατών της (billPaused_), ώσπου να πληρώσει.
  */
-const AGENCY_ = { PREFIX: 'AG', DISC_DEFAULT: 20, DISC_MAX: 60, NOTICE_DAYS: 30, TERMS: 'https://okpublisher.gr/agency-terms.html' };
+const AGENCY_ = { PREFIX: 'AG', DISC_DEFAULT: 20, DISC_MAX: 60, NOTICE_DAYS: 30, TERMS: 'https://okpublisher.gr/agency-terms.html' };   // στα αγγλικά: tx_ 'ag.terms'
 
 function agencyKey_(ref) { return ref ? AGENCY_.PREFIX + String(ref).toUpperCase() : ''; }
 // Κλειδί agency του πελάτη K ('' = όχι πελάτης agency).
@@ -74,19 +74,21 @@ function agencyState_(a) {
   return st;
 }
 function agencyPaying_(st) { return !!(st && st.tx && st.start && !st.offer && !(st.stop_after && st.stop_after < periodOf_(st, new Date()))); }
-function agencyLabel_(n) { return 'Agency · ' + n + (n === 1 ? ' πελάτης' : ' πελάτες'); }
+// Το «πακέτο» της agency στα δεδομένα (ελληνικά πάντα· στα email planName_ το δείχνει στη γλώσσα της).
+function agencyLabel_(n) { return tx_('el', 'ag.label', n); }
 
 // Ποσό της επόμενης περιόδου (χωρίς να αλλάξει τίποτα): { cents, lines, n }.
-function agencyQuote_(st, disc) {
+// L: γλώσσα της ανάλυσης (των email της agency· στο διαχειριστικό ελληνικά).
+function agencyQuote_(st, disc, L) {
   const lines = [];
   let cents = 0;
   const ks = Object.keys(st.agency.clients).sort();
   ks.forEach(function (K) {
     const c = st.agency.clients[K], v = agencyCents_(c.plan, disc);
     cents += v;
-    lines.push(clientName_(K) + ' (' + K + '): ' + c.plan + ' −' + disc + '% · €' + euros_(v));
+    lines.push(tx_(L, 'ag.line', clientName_(K), K, planName_(c.plan, L), disc, euros_(v, L)));
   });
-  (st.agency.extra || []).forEach(function (x) { cents += x.cents; lines.push(x.note + ' · €' + euros_(x.cents)); });
+  (st.agency.extra || []).forEach(function (x) { cents += x.cents; lines.push(x.note + ' · €' + euros_(x.cents, L)); });
   return { cents: cents, lines: lines, n: ks.length };
 }
 
@@ -94,7 +96,7 @@ function agencyQuote_(st, disc) {
 // false = κανένας πελάτης· η περίοδος σημειώνεται χωρίς χρέωση.
 function agencyPeriod_(K, st, m) {
   const a = agencyByKey_(K);
-  const q = agencyQuote_(st, a ? agencyDisc_({ discs: a.discs }, perStart_(st, m)) : AGENCY_.DISC_DEFAULT);
+  const q = agencyQuote_(st, a ? agencyDisc_({ discs: a.discs }, perStart_(st, m)) : AGENCY_.DISC_DEFAULT, lang_(K));
   if (!q.cents) {
     st.months[m] = { st: 'none', note: 'χωρίς πελάτες' };
     billSave_(K, st);
@@ -109,13 +111,13 @@ function agencyPeriod_(K, st, m) {
 }
 
 // Αναλογικά για πελάτη που μπαίνει τώρα σε agency που ήδη πληρώνει: από σήμερα ως το τέλος της περιόδου.
-function agencyProrate_(st, K, disc, now) {
+function agencyProrate_(st, K, disc, now, L) {
   if (!agencyPaying_(st)) return 0;
   const m = periodOf_(st, now), end = perEnd_(st, m), start = perStart_(st, m), today = athens_(now, 'yyyy-MM-dd');
   const total = Math.round((utc_(end) - utc_(start)) / 86400000) + 1, left = Math.round((utc_(end) - utc_(today)) / 86400000) + 1;
   if (left <= 0) return 0;
   const cents = Math.round(agencyCents_(st.agency.clients[K].plan, disc) * left / total);
-  st.agency.extra.push({ K: K, cents: cents, note: clientName_(K) + ' (' + K + '): ' + left + ' από ' + total + ' μέρες (' + dm_(today) + '–' + dm_(end) + ')' });
+  st.agency.extra.push({ K: K, cents: cents, note: tx_(L, 'ag.prorate', clientName_(K), K, left, total, dm_(today), dm_(end)) });
   return cents;
 }
 
@@ -124,7 +126,7 @@ function agencyOfferStart_(a) {
   if (!String(cprop_(a.key, 'NOTIFY_TO', '')).trim()) P_().setProperty('NOTIFY_TO_' + a.key, a.email);
   const st = agencyState_(a);
   if (agencyPaying_(st)) throw new Error('Η agency πληρώνει ήδη: οι νέοι πελάτες μπαίνουν μόνοι τους στην επόμενη χρέωση.');
-  const q = agencyQuote_(Object.assign({}, st, { agency: Object.assign({}, st.agency, { extra: [] }) }), a.disc);
+  const q = agencyQuote_(Object.assign({}, st, { agency: Object.assign({}, st.agency, { extra: [] }) }), a.disc, lang_(a.key));
   if (!q.n) throw new Error('Η agency δεν έχει ακόμα πελάτες (Πελάτες → Ενέργειες → Agency).');
   const months = {};
   Object.keys(st.months || {}).forEach(function (m) { if (st.months[m].st === 'paid') months[m] = st.months[m]; });
@@ -143,25 +145,16 @@ function agencyOfferStart_(a) {
 
 // Email «Χρέωση» της agency (c1 / c4 / c8): ένα κουμπί με το ποσό και την ανάλυση ανά πελάτη.
 function agencyOfferEmail_(K, st, kind, links) {
-  const until = dm_(addDays_(st.offer.trial_start, OFFER_.LAST_DAY - 1));
-  const T = {
-    c1: ['Πληρωμή συνεργασίας: ξεκινάμε μόλις πληρώσετε', 'Για να ξεκινήσουν οι πελάτες σας, πληρώστε με κάρτα με τον σύνδεσμο παρακάτω. ' +
-      'Μόλις γίνει η πληρωμή, ετοιμάζουμε τα προγράμματα των επόμενων 30 ημερών και σας τα στέλνουμε για ΟΚ μέσα σε 1–2 μέρες. ' +
-      'Ο σύνδεσμος ισχύει ως τις ' + until + '.'],
-    c4: ['Υπενθύμιση πληρωμής', 'Μια μικρή υπενθύμιση: οι πελάτες σας ξεκινούν μόλις πληρώσετε με τον σύνδεσμο παρακάτω (ισχύει ως τις ' + until + ').'],
-    c8: ['Τελευταία υπενθύμιση πληρωμής', 'Ο σύνδεσμος πληρωμής ισχύει ως τις ' + until + '. Μόλις πληρώσετε, ξεκινάμε αμέσως.'],
-  }[kind] || ['Πληρωμή συνεργασίας', ''];
+  const until = dm_(addDays_(st.offer.trial_start, OFFER_.LAST_DAY - 1)), L = lang_(K);
+  const T = tx_(L, 'ag.offer', kind, until);
   const lines = (st.agency && st.agency.lines) || [];
-  const rest = 'Ανάλυση:\n' + lines.map(function (l) { return '• ' + l; }).join('\n') + '\nΣύνολο: €' + euros_(st.amount) + ' τον μήνα με ΦΠΑ.\n\n' +
-    'Η χρέωση γίνεται μετά αυτόματα κάθε μήνα, την ίδια μέρα με την πρώτη πληρωμή, για όσους πελάτες έχετε τότε. ' +
-    'Νέος πελάτης ξεκινά αμέσως και χρεώνεται αναλογικά στην επόμενη χρέωση. Τα στοιχεία της κάρτας τα κρατά η Viva, όχι εμείς.\n\n' +
-    'Όροι συνεργασίας: ' + AGENCY_.TERMS + '\nΜε την πληρωμή αποδέχεστε τους όρους.';
-  const link = links.Agency || '';
+  const rest = tx_(L, 'ag.rest', lines.map(function (l) { return '• ' + l; }).join('\n'), euros_(st.amount, L), tx_(L, 'ag.terms'));
+  const link = links.Agency || '', pay = tx_(L, 'ag.pay');
   const html = '<div style="font:15px/1.6 Arial,sans-serif;color:#14162E"><p>' + esc_(T[1]) + '</p>' +
     (link ? '<a href="' + esc_(link) + '" style="display:block;max-width:420px;padding:12px 18px;margin:0 0 14px;border-radius:16px;text-decoration:none;' +
-      'color:#fff;background:#5B21D6"><b>Πληρωμή · €' + euros_(st.amount) + '</b> τον μήνα με ΦΠΑ<br><span style="font-size:14px">' + esc_(st.plan) + '</span></a>' : '') +
+      'color:#fff;background:#5B21D6"><b>' + pay + ' · €' + euros_(st.amount, L) + '</b>' + tx_(L, 'month.vat') + '<br><span style="font-size:14px">' + esc_(planName_(st.plan, L)) + '</span></a>' : '') +
     '<p style="color:#4A4C66">' + esc_(rest).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>') + '</p></div>';
-  notify_(K, T[0], T[1] + '\n\nΠληρωμή: ' + link + '\n\n' + rest, html);
+  notify_(K, T[0], T[1] + '\n\n' + pay + ': ' + link + '\n\n' + rest, html);
 }
 
 // Η agency πλήρωσε τον σύνδεσμο: η μέρα της = η μέρα της πληρωμής, η 1η περίοδος πληρωμένη, οι πελάτες της ξεκινούν.
@@ -174,16 +167,15 @@ function agencyPaid_(K, st, order, paid, now) {
   // Πελάτες που μπήκαν μετά τον σύνδεσμο: η 1η περίοδός τους μπαίνει ολόκληρη στην επόμενη χρέωση.
   const was = st.offer.clients || Object.keys(st.agency.clients), a0 = agencyByKey_(K), disc0 = a0 ? a0.disc : AGENCY_.DISC_DEFAULT;
   Object.keys(st.agency.clients).filter(function (x) { return was.indexOf(x) < 0; }).forEach(function (x) {
-    st.agency.extra.push({ K: x, cents: agencyCents_(st.agency.clients[x].plan, disc0), note: clientName_(x) + ' (' + x + '): 1η περίοδος (μπήκε μετά τον σύνδεσμο πληρωμής)' });
+    st.agency.extra.push({ K: x, cents: agencyCents_(st.agency.clients[x].plan, disc0), note: tx_(lang_(K), 'ag.late', clientName_(x), x) });
   });
   delete st.offer;
   st.months[m] = { st: 'pending', order: order };
   const payLine = markPaid_(K, st, m, paid.tx);
   billLog_(K, m, st.amount, 'agency: πρώτη πληρωμή (σύνδεσμος)', 'πληρώθηκε · μέρα χρέωσης ' + billDay_(st), paid.tx, st.months[m].pay);
   const bad = agencyClientsRepo_(K, st);
-  billNotify_(K, 'Ξεκινάμε! Λάβαμε την πληρωμή', 'Ευχαριστούμε! Λάβαμε την πληρωμή (€' + euros_(st.amount) + ' με ΦΠΑ) και ξεκινάμε. ' +
-    'Ετοιμάζουμε τώρα τα προγράμματα της πρώτης περιόδου (' + perRange_(st, m) + ') και σας τα στέλνουμε για ΟΚ μέσα σε 1–2 μέρες. ' +
-    nextChargeText_(st, m) + '\n\n' + payLine);
+  const L = lang_(K);
+  billNotify_(K, tx_(L, 'start.subj'), tx_(L, 'ag.start.body', euros_(st.amount, L), perRange_(st, m), nextChargeText_(st, m, L), payLine));
   systemNotify_('Agency πλήρωσε: ' + clientName_(K), clientName_(K) + ' (' + K + '): ' + st.plan + ', περίοδος ' + perRange_(st, m) + ', χρέωση ' +
     chargeDayText_(st) + '. Η παραγωγή των πελατών της ξεκινά στον επόμενο κύκλο (RUNBOOK §2).' + bad);
 }
@@ -241,7 +233,7 @@ function agencyAssign_(K, cfg, email, me) {
     if (!cfg.pre_agency) cfg.pre_agency = { notify_to: String(cprop_(K, 'NOTIFY_TO', '')), approver_to: cfg.approver_to || null, approvers: cfg.approvers || null, billing: cfg.billing || null };
     const st = agencyState_(a);
     st.agency.clients[K] = { plan: planOf_(cfg.package) ? String(cfg.package) : 'Βασικό', from: athens_(new Date(), 'yyyy-MM-dd') };
-    const extra = agencyProrate_(st, K, a.disc, new Date());
+    const extra = agencyProrate_(st, K, a.disc, new Date(), lang_(a.key));
     if (!st.plan) st.plan = agencyLabel_(Object.keys(st.agency.clients).length);
     billSave_(a.key, st);
     if (!String(cprop_(a.key, 'NOTIFY_TO', '')).trim()) P_().setProperty('NOTIFY_TO_' + a.key, a.email);
@@ -276,6 +268,7 @@ function agencyAssign_(K, cfg, email, me) {
 // μιας agency (RUNBOOK §1.4)· εδώ ολοκληρώνεται η ανάθεση (email, χρέωση agency). Και admin/agencies.json για τον Claude.
 function agencySync_() {
   const users = admUsers_(), list = agencyList_(users);
+  Object.keys(users).forEach(function (e) { try { admAgencyLangSync_(users[e]); } catch (x) { /* μόνο η γλώσσα */ } });
   const pub = list.map(function (a) { return { ref: a.ref, key: a.key, name: a.name, email: a.email, disc: a.disc }; });
   const sig = JSON.stringify(pub);
   if (prop_('AGENCIES_REPO', '') !== sig && prop_('GITHUB_TOKEN', '')) {

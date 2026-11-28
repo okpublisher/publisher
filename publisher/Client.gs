@@ -99,40 +99,36 @@ function cliLogout_(token) {
 }
 
 // ------------------------------------------------------------------ σύνδεση (όπως το διαχειριστικό, χωριστά κλειδιά cache)
-function cliLogin_(email) {
-  const e = admEmail_(email);
-  if (!e) return CLI_.LOGIN_MSG;
+// PL: η γλώσσα της σελίδας (πριν από τη σύνδεση δεν ξέρουμε τον πελάτη). Τα email: στη γλώσσα του πελάτη / του σεταρίσματος.
+function cliLogin_(email, PL) {
+  const e = admEmail_(email), MSG = tx_(PL, 'cli.login.msg');
+  if (!e) return MSG;
   const c = CacheService.getScriptCache();
   const ke = 'cli:rl:' + admHash_(e).slice(0, 16), n = Number(c.get(ke) || 0), g = Number(c.get('cli:rl') || 0);
-  if (n >= 3 || g >= 60) return CLI_.LOGIN_MSG;              // όριο: 3 ανά email / 15′, 60 συνολικά / ώρα
+  if (n >= 3 || g >= 60) return MSG;              // όριο: 3 ανά email / 15′, 60 συνολικά / ώρα
   c.put(ke, String(n + 1), 900);
   c.put('cli:rl', String(g + 1), 3600);
   if (!cliClientsOf_(e).length) {                           // η ίδια απάντηση: δεν φαίνεται ποια email είναι πελάτες
     const s = cliPending_(e);
     if (s) {
-      mailOut_({ to: e, name: CFG.SENDER_NAME, subject: 'Ο λογαριασμός σας στο okpublisher ενεργοποιείται σύντομα',
-        body: 'Λάβαμε το σετάρισμα για «' + s.business + '» και το ολοκληρώνουμε. Μόλις γίνει, μπαίνετε στο ' + CLI_.SITE +
-          ' με αυτό το email (' + e + ') και βλέπετε τα πάντα. Θα σας γράψουμε.\n\nΓια οτιδήποτε, απαντήστε σε αυτό το email.' });
+      const Ls = langNorm_(s.lang);
+      mailOut_({ to: e, name: CFG.SENDER_NAME, subject: tx_(Ls, 'cli.pending.subj'), body: tx_(Ls, 'cli.pending.body', s.business, clientSiteUrl_(Ls), e) }, Ls);
     }
-    return CLI_.LOGIN_MSG;
+    return MSG;
   }
   const code = admRandom_(), pin = admPin_();
   c.put('cli:code:' + admHash_(code), e, CLI_.LOGIN_TTL_S);
   c.put('cli:pin:' + admHash_(e), JSON.stringify({ h: admHash_(e + '|' + pin), n: 0 }), CLI_.LOGIN_TTL_S);
-  const link = CLI_.SITE + '#t=' + code;
+  const Lc = lang_(cliClientsOf_(e)[0]), link = clientSiteUrl_(Lc) + '#t=' + code;
   mailOut_({
-    to: e, name: CFG.SENDER_NAME, subject: 'Κωδικός ' + pin + ' για τον λογαριασμό σας στο okpublisher',
-    body: 'Ο κωδικός σας: ' + pin + '\n\nΓράψτε τον στη σελίδα «Ο λογαριασμός μου», ή ανοίξτε τον σύνδεσμο:\n' + link +
-      '\n\nΙσχύει 15 λεπτά και μία φορά. Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email.',
-    htmlBody: '<div style="font:15px/1.6 Arial,sans-serif;color:#14162E">Ο κωδικός σας για τον λογαριασμό σας στο okpublisher:' +
-      '<p style="font:bold 32px/1.2 Arial,sans-serif;letter-spacing:6px;color:#5B21D6;margin:18px 0">' + pin + '</p>' +
-      '<p>Γράψτε τον στη σελίδα, ή <a href="' + esc_(link) + '">ανοίξτε τον σύνδεσμο</a>.</p>' +
-      '<p style="color:#4A4C66">Ισχύει 15 λεπτά και μία φορά. Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email.</p></div>',
-  });
-  return CLI_.LOGIN_MSG;
+    to: e, name: CFG.SENDER_NAME, subject: tx_(Lc, 'cli.code.subj', pin),
+    body: tx_(Lc, 'cli.code.body', pin, link),
+    htmlBody: tx_(Lc, 'cli.code.html', pin, link),
+  }, Lc);
+  return MSG;
 }
-function cliPinLogin_(email, pin) {
-  const e = admEmail_(email), bad = 'Λάθος ή ληγμένος κωδικός. Ζητήστε νέο.';
+function cliPinLogin_(email, pin, PL) {
+  const e = admEmail_(email), bad = tx_(PL, 'cli.err.pin');
   pin = String(pin || '').replace(/\s/g, '');
   if (!e || !/^\d{6}$/.test(pin)) throw new Error(bad);
   const c = CacheService.getScriptCache(), k = 'cli:pin:' + admHash_(e);
@@ -144,8 +140,8 @@ function cliPinLogin_(email, pin) {
   if (!cliClientsOf_(e).length) throw new Error(bad);
   return cliNewSession_(e);
 }
-function cliExchange_(code) {
-  const t = admTok_(code), bad = 'Ο σύνδεσμος δεν ισχύει πια. Ζητήστε νέο με το email σας.';
+function cliExchange_(code, PL) {
+  const t = admTok_(code), bad = tx_(PL, 'cli.err.link');
   if (!t) throw new Error(bad);
   const c = CacheService.getScriptCache(), k = 'cli:code:' + admHash_(t), e = c.get(k);
   if (!e) throw new Error(bad);
@@ -212,12 +208,14 @@ function cliData_(token, K) {
   const me = cliSession_(token);
   K = String(K || '').toUpperCase();
   if (me.clients.indexOf(K) < 0) K = me.clients[0];   // π.χ. αποθηκευμένος πελάτης άλλου email στη συσκευή
-  const out = { email: me.email, now: new Date().toISOString(), errors: [],
+  const L = lang_(K), PART = tx_(L, 'cli.part');
+  // lang: η γλώσσα του πελάτη (η σελίδα αλλάζει γλώσσα)· label: το όνομα του πακέτου στη γλώσσα του (name μένει η τιμή).
+  const out = { email: me.email, now: new Date().toISOString(), errors: [], lang: L,
     clients: me.clients.map(function (x) { return { key: x, name: clientName_(x) }; }),
-    plans: BILL_.PLANS.map(function (p) { return { name: p.name, net: p.net, week: p.week, eur: euros_(planCents_(p)) }; }),
+    plans: BILL_.PLANS.map(function (p) { return { name: p.name, label: planName_(p.name, L), net: p.net, week: p.week, eur: euros_(planCents_(p), L) }; }),
     music: CLI_.MUSIC, reels: CLI_.REELS };
   let cfg = {};
-  try { cfg = cliCfg_(K); } catch (e) { out.errors.push('Στοιχεία: ' + e.message); }
+  try { cfg = cliCfg_(K); langSync_(K, cfg); } catch (e) { out.errors.push(PART.data + ': ' + e.message); }
   const s = cliSetup_(cfg.code);
   const c = { key: K, code: String(cfg.code || ''), profile: cliProfile_(K, cfg, s),
     accounts: { instagram: String((cfg.accounts && cfg.accounts.instagram) || cfg.instagram || s.instagram || ''),
@@ -225,14 +223,14 @@ function cliData_(token, K) {
     bill: { name: String(s.bill_name || ''), afm: String(s.afm || ''), doy: String(s.bill_doy || ''), address: String(s.bill_address || '') },
     free: cfg.billing && cfg.billing.type === 'free' ? { until: String(cfg.billing.until || '') } : null,
     package: String(cfg.package || ''), paused: cprop_(K, 'PAUSED', 'false') === 'true' || billPaused_(K) };
-  try { c.billing = admBilling_(K); } catch (e) { c.billing = null; out.errors.push('Συνδρομή: ' + e.message); }
+  try { c.billing = admBilling_(K, L); } catch (e) { c.billing = null; out.errors.push(PART.billing + ': ' + e.message); }
   const ps = planStateOf_(K);
-  c.plan_change = { state: ps.state, from_label: ps.from ? perShort_(ps.st, ps.from) : '', from_for: ps.from ? perFor_(ps.st, ps.from) : '' };
+  c.plan_change = { state: ps.state, from_label: ps.from ? perShort_(ps.st, ps.from, L) : '', from_for: ps.from ? perFor_(ps.st, ps.from, L) : '' };
   const cs = cancelStateOf_(K);
-  c.stop = { state: cs.state, after_label: cs.after ? perShort_(cs.st, cs.after) : '', after_for: cs.after ? perFor_(cs.st, cs.after) : '' };
+  c.stop = { state: cs.state, after_label: cs.after ? perShort_(cs.st, cs.after, L) : '', after_for: cs.after ? perFor_(cs.st, cs.after, L) : '' };
   const fid = folderId_(K);
   c.folder = /^[A-Za-z0-9_-]{10,}$/.test(fid) ? 'https://drive.google.com/drive/folders/' + fid : '';
-  try { c.referral = { link: referralLink_(K), credit_eur: referralCredit_(K) / 100, count: Number(cprop_(K, 'REFERRAL_COUNT', '0')) || 0, unit_eur: REFERRAL_.CENTS / 100 }; }
+  try { c.referral = { link: referralLink_(K, L), credit_eur: referralCredit_(K) / 100, count: Number(cprop_(K, 'REFERRAL_COUNT', '0')) || 0, unit_eur: REFERRAL_.CENTS / 100 }; }
   catch (e) { c.referral = null; }
   c.log = cliLog_(K).slice(0, 20);
   const seen = function (x) { return String(x) === K; };
@@ -249,16 +247,16 @@ function cliData_(token, K) {
     c.published = P.published.slice(0, 60).map(function (p) {
       return { at: p.at, type: p.type, caption: p.caption || '', ig: p.ig && p.ig.link ? p.ig.link : '', fb: p.fb && p.fb.link ? p.fb.link : '' };
     });
-  } catch (e) { c.upcoming = []; c.published = []; out.errors.push('Δημοσιεύσεις: ' + e.message); }
+  } catch (e) { c.upcoming = []; c.published = []; out.errors.push(PART.posts + ': ' + e.message); }
   try {
     const st = billState_(K) || {};
     c.payments = admSheet_(BILL_.SHEET).slice(1).filter(function (r) { return String(r[1]) === K && String(r[5]) === 'πληρώθηκε'; })
       .reverse().slice(0, 36).map(function (r) {
         const m = String(r[2] || '');
-        return { at: admIso_(r[0]), period: /^\d{4}-\d{2}$/.test(m) ? perShort_(st, m) : m, amount: r[3] === '' ? '' : Number(r[3]),
-          pay: String(r[7] || ''), plan: String(r[10] || '') };
+        return { at: admIso_(r[0]), period: /^\d{4}-\d{2}$/.test(m) ? perShort_(st, m, L) : m, amount: r[3] === '' ? '' : Number(r[3]),
+          pay: String(r[7] || ''), plan: planName_(String(r[10] || ''), L) };
       });
-  } catch (e) { c.payments = []; out.errors.push('Πληρωμές: ' + e.message); }
+  } catch (e) { c.payments = []; out.errors.push(PART.payments + ': ' + e.message); }
   out.client = c;
   return out;
 }
@@ -291,11 +289,11 @@ function cliAfmOk_(a) {
   return (s % 11) % 10 === Number(a.charAt(8));
 }
 function cliClean_(v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, n); }
-function cliSite_(v) {
+function cliSite_(v, L) {
   let s = cliClean_(v, 200).replace(/\s+/g, '');
   if (!s) return '';
   if (!/^https?:\/\//i.test(s)) s = 'https://' + s.replace(/^\/+/, '');
-  if (!/^https?:\/\/[^\/\s?#]+\.[^\/\s?#]{2,}/i.test(s)) throw new Error('Η ιστοσελίδα δεν φαίνεται σωστή (π.χ. www.epixeirisi.gr).');
+  if (!/^https?:\/\/[^\/\s?#]+\.[^\/\s?#]{2,}/i.test(s)) throw new Error(tx_(L, 'cli.err.site'));
   return s;
 }
 
@@ -303,64 +301,64 @@ function cliSave_(token, K, f) {
   const me = cliSession_(token);
   K = cliPick_(me, K);
   f = f || {};
+  const Lg = lang_(K);
   const lock = LockService.getUserLock();
-  if (!lock.tryLock(20000)) throw new Error('Μια στιγμή: γίνεται ήδη αλλαγή. Δοκιμάστε ξανά.');
+  if (!lock.tryLock(20000)) throw new Error(tx_(Lg, 'cli.err.busy'));
   try {
     const cfg = cliCfg_(K), cur = cliProfile_(K, cfg, cliSetup_(cfg.code)), nu = JSON.parse(JSON.stringify(cur));
     if ('name' in f) {
       nu.name = cliClean_(f.name, 120);
-      if (nu.name.length < 2) throw new Error('Γράψτε το όνομα της επιχείρησης.');
+      if (nu.name.length < 2) throw new Error(tx_(Lg, 'cli.err.name'));
     }
     if ('email' in f) {
       nu.email = admEmail_(f.email);
-      if (!nu.email) throw new Error('Το email εγκρίσεων δεν φαίνεται σωστό.');
+      if (!nu.email) throw new Error(tx_(Lg, 'cli.err.email'));
     }
     if ('approvers' in f) {
       const raw = Array.isArray(f.approvers) ? f.approvers.join(',') : String(f.approvers || '');
       const bad = raw.split(/[,;\s]+/).filter(function (x) { return x && !admEmail_(x); });
-      if (bad.length) throw new Error('Δεν φαίνεται σωστό email: ' + cliClean_(bad[0], 80));
+      if (bad.length) throw new Error(tx_(Lg, 'cli.err.bademail', cliClean_(bad[0], 80)));
       nu.approvers = cliEmails_(raw).filter(function (x, i, a) { return x !== nu.email && a.indexOf(x) === i; });
-      if (nu.approvers.length > CLI_.MAX_APPROVERS) throw new Error('Το πολύ ' + CLI_.MAX_APPROVERS + ' άλλα email.');
+      if (nu.approvers.length > CLI_.MAX_APPROVERS) throw new Error(tx_(Lg, 'cli.err.maxappr', CLI_.MAX_APPROVERS));
     } else nu.approvers = nu.approvers.filter(function (x) { return x !== nu.email; });
     CLI_.PROFILE.forEach(function (p) { if (p[0] in f) nu[p[0]] = cliClean_(f[p[0]], p[2]); });
-    if ('website' in f) nu.website = cliSite_(f.website);
-    if ('reviews' in f && nu.reviews && !/^https:\/\/\S+$/.test(nu.reviews)) throw new Error('Ο σύνδεσμος για τις κριτικές πρέπει να ξεκινά με https://');
-    if ('about' in f && nu.about.length < 3) throw new Error('Γράψτε λίγα λόγια για το τι κάνει η επιχείρηση.');
+    if ('website' in f) nu.website = cliSite_(f.website, Lg);
+    if ('reviews' in f && nu.reviews && !/^https:\/\/\S+$/.test(nu.reviews)) throw new Error(tx_(Lg, 'cli.err.reviews'));
+    if ('about' in f && nu.about.length < 3) throw new Error(tx_(Lg, 'cli.err.about'));
     if ('music' in f) nu.music = cliMusic_(f.music);
     CLI_.MUSIC_YN.forEach(function (m) {
       if (!(m[0] in f)) return;
       const y = String(f[m[0]] || '').trim();
-      if (y !== 'Ναι' && y !== 'Όχι') throw new Error('Διαλέξτε «Ναι» ή «Όχι» στο «' + m[1] + '».');
+      if (y !== 'Ναι' && y !== 'Όχι') throw new Error(tx_(Lg, 'cli.err.yesno', tx_(Lg, 'cli.lbl')[m[0]]));
       nu[m[0]] = y;
     });
     if ('times' in f) {
       nu.times = f.times === 'custom' ? 'custom' : 'auto';
       if (nu.times === 'custom') {
         nu.post_time = cliClean_(f.post_time, 5); nu.story_time = cliClean_(f.story_time, 5);
-        if (!CLI_.TIME_RE.test(nu.post_time) || !CLI_.TIME_RE.test(nu.story_time)) throw new Error('Γράψτε τις ώρες ως ΩΩ:ΛΛ (π.χ. 19:00).');
+        if (!CLI_.TIME_RE.test(nu.post_time) || !CLI_.TIME_RE.test(nu.story_time)) throw new Error(tx_(Lg, 'cli.err.times'));
       }
     }
     if ('reels' in f) {
-      if (!CLI_.REELS[f.reels]) throw new Error('Άγνωστη επιλογή για τα έτοιμα reels.');
+      if (!CLI_.REELS[f.reels]) throw new Error(tx_(Lg, 'cli.err.reels'));
       nu.reels = f.reels;
     }
-    // Τι άλλαξε (με ετικέτες για τα email και το ιστορικό).
-    const L = { name: 'Όνομα', email: 'Email εγκρίσεων', approvers: 'Άλλα email εγκρίσεων', times: 'Ώρες', reels: 'Έτοιμα reels' };
-    CLI_.PROFILE.forEach(function (p) { L[p[0]] = p[1]; });
-    CLI_.MUSIC_YN.forEach(function (m) { L[m[0]] = m[1]; });
-    const show = function (k, o) {
+    // Τι άλλαξε (με ετικέτες για τα email και το ιστορικό): L ελληνικά (okpublisher), LC στη γλώσσα του πελάτη.
+    const L = tx_('el', 'cli.lbl'), LC = tx_(Lg, 'cli.lbl');
+    const show = function (k, o, lg) {
       if (k === 'approvers') return o.approvers.join(', ') || '—';
-      if (k === 'times') return o.times === 'auto' ? 'αυτόματες' : 'posts ' + o.post_time + ', stories ' + o.story_time;
-      if (k === 'reels') return CLI_.REELS[o.reels];
+      if (k === 'times') return o.times === 'auto' ? tx_(lg, 'cli.val.auto') : 'posts ' + o.post_time + ', stories ' + o.story_time;
+      if (k === 'reels') return tx_(lg, 'cli.reels', o.reels);
       const t = String(o[k] || '');
+      if ((k === 'music' || k === 'music_stories') && t) return tx_(lg, 'cli.music', t);
       return t ? (t.length > 140 ? t.slice(0, 140) + '…' : t) : '—';
     };
     const changed = Object.keys(L).filter(function (k) {
       if (k === 'times') return nu.times !== cur.times || (nu.times === 'custom' && (nu.post_time !== cur.post_time || nu.story_time !== cur.story_time));
       return JSON.stringify(nu[k]) !== JSON.stringify(cur[k]);
     });
-    if (!changed.length) return { message: 'Δεν άλλαξε τίποτα.' };
-    const lines = changed.map(function (k) { return L[k] + ': ' + show(k, nu); });
+    if (!changed.length) return { message: tx_(Lg, 'cli.nochange') };
+    const lines = changed.map(function (k) { return LC[k] + ': ' + show(k, nu, Lg); });
 
     // Εφαρμογή: πρώτα το config στο publisher-work (αν αποτύχει, δεν αλλάζει τίποτα), μετά οι ρυθμίσεις του script.
     const prof = Object.assign({}, cfg.profile || {});
@@ -388,24 +386,20 @@ function cliSave_(token, K, f) {
       P_().setProperty('NOTIFY_TO_' + K, nu.email);
       P_().setProperty('APPROVERS_' + K, [nu.email].concat(nu.approvers).join(','));
     }
-    cliLogAdd_(K, 'change', 'Αλλαγή στοιχείων', lines, me.email);
-    const when = changed.some(function (k) { return ['name', 'email', 'approvers'].indexOf(k) < 0; })
-      ? '\n\nΌσα αφορούν τις δημοσιεύσεις ισχύουν από το επόμενο πρόγραμμα που θα σας στείλουμε για έγκριση.' : '';
-    notify_(K, 'Αλλάξαμε τα στοιχεία σας', 'Ενημερώσαμε τα στοιχεία σας όπως τα αλλάξατε στη σελίδα «Ο λογαριασμός μου»:\n\n' +
-      lines.map(function (l) { return '• ' + l; }).join('\n') + when + '\n\nΑν δεν το κάνατε εσείς, απαντήστε αμέσως σε αυτό το email.\n\n' + CLI_.SITE);
+    cliLogAdd_(K, 'change', tx_(Lg, 'cli.log.change'), lines, me.email);
+    const when = changed.some(function (k) { return ['name', 'email', 'approvers'].indexOf(k) < 0; }) ? tx_(Lg, 'cli.changed.when') : '';
+    notify_(K, tx_(Lg, 'cli.changed.subj'), tx_(Lg, 'cli.changed.body', lines.map(function (l) { return '• ' + l; }).join('\n'), when, clientSiteUrl_(Lg)));
     if (mailChanged && cur.email) {
       try {
-        mailOut_({ to: cur.email, name: CFG.SENDER_NAME, subject: '[' + clientName_(K) + '] Άλλαξε το email του λογαριασμού σας',
-          body: 'Το email εγκρίσεων και σύνδεσης του λογαριασμού σας στο okpublisher άλλαξε σε ' + nu.email + '.\n\n' +
-            'Αν δεν το κάνατε εσείς, απαντήστε αμέσως σε αυτό το email.' });
+        mailOut_({ to: cur.email, name: CFG.SENDER_NAME, subject: tx_(Lg, 'cli.oldmail.subj', clientName_(K)), body: tx_(Lg, 'cli.oldmail.body', nu.email) }, Lg);
       } catch (e) { console.error('email στο παλιό: ' + e.message); }
     }
     systemNotify_('Σελίδα πελάτη: ' + admWho_(K, cfg), 'Ο πελάτης άλλαξε μόνος του (' + me.email + '):\n\n' +
-      changed.map(function (k) { return '• ' + L[k] + ': ' + show(k, cur) + ' → ' + show(k, nu); }).join('\n') +
+      changed.map(function (k) { return '• ' + L[k] + ': ' + show(k, cur, 'el') + ' → ' + show(k, nu, 'el'); }).join('\n') +
       '\n\nΕφαρμόστηκαν ήδη (config.json' + (apprChanged || changed.indexOf('name') >= 0 ? ' και ρυθμίσεις του script' : '') + '). ' +
       'Η παραγωγή διαβάζει το config.profile (RUNBOOK §1.5).');
     const relogin = mailChanged && me.email === cur.email && cliClientsOf_(me.email).length === 0;
-    return { message: 'Αποθηκεύτηκε.' + (relogin ? ' Από εδώ και πέρα μπαίνετε με το ' + nu.email + '.' : ''), relogin: relogin };
+    return { message: tx_(Lg, 'cli.saved', relogin, nu.email), relogin: relogin };
   } finally { lock.releaseLock(); }
 }
 
@@ -413,43 +407,43 @@ function cliSave_(token, K, f) {
 function cliPlan_(token, K, plan) {
   const me = cliSession_(token);
   K = cliPick_(me, K);
+  const L = lang_(K), pn = function (x) { return planName_(x, L); };
   const lock = LockService.getUserLock();
-  if (!lock.tryLock(20000)) throw new Error('Μια στιγμή: γίνεται ήδη αλλαγή. Δοκιμάστε ξανά.');
+  if (!lock.tryLock(20000)) throw new Error(tx_(L, 'cli.err.busy'));
   try {
     const i = planStateOf_(K), p = planOf_(plan);
-    if (!p) throw new Error('Άγνωστο πακέτο.');
-    if (i.state === 'unpaid') throw new Error('Υπάρχει πληρωμή σε εκκρεμότητα: μόλις γίνει, μπορείτε να αλλάξετε πακέτο.');
-    if (i.state === 'ends') throw new Error('Η συνδρομή σας σταματά, οπότε δεν αλλάζει πακέτο. Γράψτε μας αν θέλετε να συνεχίσουμε.');
-    if (i.state !== 'active') throw new Error('Δεν υπάρχει ενεργή συνδρομή για αλλαγή πακέτου. Γράψτε μας στο okpublisher.gr@gmail.com.');
+    if (!p) throw new Error(tx_(L, 'cli.err.plan'));
+    if (i.state === 'unpaid') throw new Error(tx_(L, 'cli.err.unpaid'));
+    if (i.state === 'ends') throw new Error(tx_(L, 'cli.err.ends'));
+    if (i.state !== 'active') throw new Error(tx_(L, 'cli.err.noplan'));
     const prev = i.st.change ? i.st.change.plan : i.st.plan;
     const r = planChangeSet_(K, i.st, p, i.from, 'από τον πελάτη, σελίδα πελάτη (' + me.email + ')');
-    if (r === 'same') return { message: 'Αυτό είναι ήδη το πακέτο σας: δεν αλλάζει τίποτα.' };
+    if (r === 'same') return { message: tx_(L, 'cli.plan.same') };
     if (r === 'cancelled') {
-      cliLogAdd_(K, 'plan', 'Ακύρωση αλλαγής πακέτου', ['Μένει ' + i.st.plan + ' (είχε ζητηθεί ' + prev + ')'], me.email);
-      return { message: 'Έγινε: μένετε στο ' + i.st.plan + '. Σας στείλαμε email επιβεβαίωσης.' };
+      cliLogAdd_(K, 'plan', tx_(L, 'cli.log.plancancel'), [tx_(L, 'cli.log.planstay', pn(i.st.plan), pn(prev))], me.email);
+      return { message: tx_(L, 'cli.plan.stay', pn(i.st.plan)) };
     }
-    const lbl = perFor_(i.st, i.from);
-    cliLogAdd_(K, 'plan', 'Αλλαγή πακέτου', [i.st.plan + ' → ' + p.name + ' από ' + lbl], me.email);
-    return { message: 'Έγινε: από ' + lbl + ' το πακέτο σας γίνεται ' + p.name + ' (€' + euros_(i.st.change.amount) +
-      ' τον μήνα με ΦΠΑ). Σας στείλαμε email επιβεβαίωσης.' };
+    const lbl = perFor_(i.st, i.from, L);
+    cliLogAdd_(K, 'plan', tx_(L, 'cli.log.plan'), [tx_(L, 'cli.log.planline', pn(i.st.plan), pn(p.name), lbl)], me.email);
+    return { message: tx_(L, 'cli.plan.set', lbl, pn(p.name), euros_(i.st.change.amount, L)) };
   } finally { lock.releaseLock(); }
 }
 
 function cliStop_(token, K) {
   const me = cliSession_(token);
   K = cliPick_(me, K);
+  const L = lang_(K);
   const lock = LockService.getUserLock();
-  if (!lock.tryLock(20000)) throw new Error('Μια στιγμή: γίνεται ήδη αλλαγή. Δοκιμάστε ξανά.');
+  if (!lock.tryLock(20000)) throw new Error(tx_(L, 'cli.err.busy'));
   try {
     const i = cancelStateOf_(K);
-    if (i.state === 'stopped') return { message: 'Η συνδρομή σας σταματά ήδη μετά ' + perFor_(i.st, i.after) + '.' };
-    if (i.state !== 'active') throw new Error('Δεν βρέθηκε ενεργή συνδρομή. Γράψτε μας στο okpublisher.gr@gmail.com.');
+    if (i.state === 'stopped') return { message: tx_(L, 'cli.stop.already', perFor_(i.st, i.after, L)) };
+    if (i.state !== 'active') throw new Error(tx_(L, 'cli.err.nosub'));
     billingStop_(K, i.st, i.after, false, 'σελίδα πελάτη');
     systemNotify_('Διακοπή συνδρομής: ' + K, 'Ο πελάτης ' + K + ' (' + i.st.plan + ') διέκοψε τη συνδρομή από τη σελίδα πελάτη (' + me.email + '). ' +
       'Τελευταία περίοδος: ' + perShort_(i.st, i.after) + '. Μετά: αφαίρεση πρόσβασης και διαγραφή δεδομένων σε 30 ημέρες (όροι Β.11).');
-    cliLogAdd_(K, 'stop', 'Διακοπή συνδρομής', ['Τελευταία περίοδος: ' + perShort_(i.st, i.after)], me.email);
-    return { message: 'Έγινε: η συνδρομή σας σταματά μετά ' + perFor_(i.st, i.after) + '. Ως τότε οι δημοσιεύσεις συνεχίζονται ' +
-      'και δεν θα γίνει καμία άλλη χρέωση. Σας στείλαμε email επιβεβαίωσης.' };
+    cliLogAdd_(K, 'stop', tx_(L, 'cli.log.stop'), [tx_(L, 'cli.log.last', perShort_(i.st, i.after, L))], me.email);
+    return { message: tx_(L, 'cli.stop.done', perFor_(i.st, i.after, L)) };
   } finally { lock.releaseLock(); }
 }
 
@@ -458,40 +452,41 @@ function cliRequest_(token, K, kind, d) {
   const me = cliSession_(token);
   K = cliPick_(me, K);
   d = d || {};
+  const Lg = lang_(K), RQ = tx_('el', 'cli.rq'), RC = tx_(Lg, 'cli.rq');
   const c = CacheService.getScriptCache(), rk = 'cli:req:' + K, n = Number(c.get(rk) || 0);
-  if (n >= CLI_.REQ_PER_DAY) throw new Error('Πολλά αιτήματα σήμερα. Γράψτε μας στο okpublisher.gr@gmail.com.');
-  let title, lines, next;
+  if (n >= CLI_.REQ_PER_DAY) throw new Error(tx_(Lg, 'cli.err.toomany'));
+  // title/lines: ελληνικά (okpublisher)· tc/lc: στη γλώσσα του πελάτη (email και ιστορικό του).
+  let title, lines, next, tc, lc;
   if (kind === 'page') {
     const fb = cliClean_(d.facebook, 200), ig = cliClean_(d.instagram, 120), note = cliClean_(d.note, 1000);
-    if (!fb && !ig) throw new Error('Γράψτε τη νέα σελίδα Facebook ή το νέο Instagram.');
-    title = 'Νέα σελίδα Facebook / Instagram';
-    lines = ['Facebook: ' + (fb || '—'), 'Instagram: ' + (ig || '—')].concat(note ? ['Σημείωση: ' + note] : []);
+    if (!fb && !ig) throw new Error(tx_(Lg, 'cli.err.page'));
+    title = RQ.page; tc = RC.page;
+    lines = ['Facebook: ' + (fb || '—'), 'Instagram: ' + (ig || '—')].concat(note ? [RQ.note + note] : []);
+    lc = ['Facebook: ' + (fb || '—'), 'Instagram: ' + (ig || '—')].concat(note ? [RC.note + note] : []);
     next = 'Επόμενο: ο πελάτης δίνει πρόσβαση στη νέα σελίδα (Partners, portfolio OK Publisher)· μετά νέο TOKEN_' + K +
       ', IG_USER_' + K + ', FB_PAGE_' + K + ' (διαχειριστής) και config.accounts. Ως τότε οι δημοσιεύσεις πάνε στην παλιά.';
   } else if (kind === 'billing') {
     const b = { name: cliClean_(d.name, 200), afm: cliAfm_(cliClean_(d.afm, 30)), doy: cliClean_(d.doy, 80), address: cliClean_(d.address, 200) };
-    if (!b.name || !b.afm || !b.doy || !b.address) throw new Error('Συμπληρώστε επωνυμία, ΑΦΜ, ΔΟΥ και διεύθυνση.');
-    if (!cliAfmOk_(b.afm)) throw new Error('Ο ΑΦΜ δεν φαίνεται σωστός (9 ψηφία).');
-    title = 'Νέα στοιχεία τιμολόγησης';
-    lines = ['Επωνυμία: ' + b.name, 'ΑΦΜ: ' + b.afm, 'ΔΟΥ: ' + b.doy, 'Διεύθυνση: ' + b.address];
+    if (!b.name || !b.afm || !b.doy || !b.address) throw new Error(tx_(Lg, 'cli.err.bill'));
+    if (!cliAfmOk_(b.afm)) throw new Error(tx_(Lg, 'cli.err.afm'));
+    title = RQ.billing; tc = RC.billing;
+    lines = [RQ.bname + b.name, RQ.afm + b.afm, RQ.doy + b.doy, RQ.addr + b.address];
+    lc = [RC.bname + b.name, RC.afm + b.afm, RC.doy + b.doy, RC.addr + b.address];
     next = 'Επόμενο: ενημέρωση στο Epsilon Smart, από το επόμενο παραστατικό.';
   } else if (kind === 'other') {
     const msg = cliClean_(d.message, 2000);
-    if (msg.length < 3) throw new Error('Γράψτε τι θέλετε να αλλάξουμε.');
-    title = 'Άλλο αίτημα';
-    lines = [msg];
+    if (msg.length < 3) throw new Error(tx_(Lg, 'cli.err.msg'));
+    title = RQ.other; tc = RC.other;
+    lines = [msg]; lc = [msg];
     next = 'Απάντηση: απλώς «Απάντηση» στο email του πελάτη.';
-  } else throw new Error('Άγνωστο αίτημα.');
+  } else throw new Error(tx_(Lg, 'cli.err.req'));
   c.put(rk, String(n + 1), 86400);
-  cliLogAdd_(K, 'request', title, lines, me.email);
+  cliLogAdd_(K, 'request', tc, lc, me.email);
   const who = (function () { try { return admWho_(K, cliCfg_(K)); } catch (e) { return clientName_(K) + ' (' + K + ')'; } })();
   systemNotify_('Αίτημα πελάτη: ' + who + ' · ' + title, 'Από τη σελίδα πελάτη (' + me.email + '):\n\n' + lines.join('\n') + '\n\n' + next +
     '\n\nΣτο διαχειριστικό: Πελάτες → ' + K + ' → «Από τον πελάτη» → «Έγινε» όταν τελειώσει.');
-  notify_(K, 'Λάβαμε το αίτημά σας: ' + title, 'Λάβαμε το αίτημά σας:\n\n' + lines.join('\n') + '\n\n' +
-    (kind === 'page' ? 'Για να δημοσιεύουμε στη νέα σελίδα, δώστε μας πρόσβαση σε αυτήν όπως στο σετάρισμα (βήμα 2): ' +
-      'https://okpublisher.gr/setup.html#form — Ως τότε οι δημοσιεύσεις συνεχίζουν στην τωρινή σελίδα.\n\n' : '') +
-    'Θα σας γράψουμε μόλις γίνει. Για οτιδήποτε, απαντήστε σε αυτό το email.');
-  return { message: 'Στάλθηκε. Θα σας γράψουμε μόλις γίνει.' };
+  notify_(K, tx_(Lg, 'cli.req.subj', tc), tx_(Lg, 'cli.req.body', lc.join('\n'), kind === 'page'));
+  return { message: tx_(Lg, 'cli.sent') };
 }
 
 // Διαχειριστικό: «Έγινε» σε αίτημα πελάτη (μόνο admin).
@@ -554,49 +549,45 @@ function cliWelcome_() {
 }
 
 function cliWelcomeMail_(s, e) {
-  const biz = String(s.business || '').trim() || 'την επιχείρησή σας', trial = s.trial !== '' && !/^όχι/.test(String(s.trial || ''));
-  const steps = [
-    'Αν δεν το έχετε κάνει ήδη, δώστε μας πρόσβαση στη σελίδα σας και φτιάξτε τον φάκελο Google Drive με το πρώτο υλικό (βήματα 2–4): https://okpublisher.gr/setup.html',
-    'Ολοκληρώνουμε το σετάρισμα και σας στέλνουμε ' + (trial ? 'τη δωρεάν εβδομάδα (3 posts και 3 stories)' : 'το πρώτο πρόγραμμα') + ' για ένα «ΟΚ».'];
-  if (s.help) steps.splice(1, 0, 'Ζητήσατε να κάνουμε μαζί την πρόσβαση με απομακρυσμένη σύνδεση: θα σας γράψουμε για μέρα και ώρα.');
-  const acct = ['Εκεί βλέπετε τα πάντα: τις επόμενες και τις δημοσιευμένες αναρτήσεις σας, το πακέτο, τις πληρωμές και τον σύνδεσμο σύστασης. ' +
-    'Και αλλάζετε μόνοι σας, όποτε θέλετε: όνομα, email εγκρίσεων, τηλέφωνα, διεύθυνση, ώρες δημοσίευσης, μουσική, ακόμα και πακέτο.',
-    'Μπαίνετε με αυτό το email (' + e + '), χωρίς κωδικό πρόσβασης: σας στέλνουμε κωδικό μίας χρήσης όποτε μπαίνετε. ' +
-    'Ο λογαριασμός ενεργοποιείται μόλις ολοκληρωθεί το σετάρισμα.'];
-  const text = ['Γεια σας,', '', 'Ευχαριστούμε! Λάβαμε τη φόρμα σεταρίσματος για «' + biz + '»' + (s.code ? ' (κωδικός πελάτη ' + s.code + ')' : '') + '.', '',
-    'Τι ακολουθεί', steps.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n'), '',
-    'Ο λογαριασμός σας: ' + CLI_.SITE, acct.join('\n\n'), '', 'Για οτιδήποτε, απαντήστε σε αυτό το email.']
-    .concat(sig_() ? [] : ['', 'okpublisher · Ένα ΟΚ τον μήνα. Τα υπόλοιπα τα κάνουμε εμείς.']).join('\n');   // με υπογραφή Gmail: εκείνη κλείνει
+  const L = langNorm_(s.lang), site = clientSiteUrl_(L);   // η γλώσσα του σεταρίσματος (στήλη «Γλώσσα»)
+  const biz = String(s.business || '').trim() || tx_(L, 'cli.welcome.biz'), trial = s.trial !== '' && !/^όχι/.test(String(s.trial || ''));
+  const W = tx_(L, 'cli.welcome', biz, s.code, trial, !!s.help, e), steps = W.steps, acct = W.acct;
+  const text = [W.hello, '', W.thanks + biz + W.q2 + W.code + '.', '',
+    W.next, steps.map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n'), '',
+    W.acctT + site, acct.join('\n\n'), '', W.ask]
+    .concat(sig_() ? [] : ['', W.close]).join('\n');   // με υπογραφή Gmail: εκείνη κλείνει
   const link = function (t) { return esc_(t).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>'); };
   const html = '<div style="font:15px/1.6 Arial,sans-serif;color:#14162E;max-width:560px">' +
-    '<p>Γεια σας,</p><p>Ευχαριστούμε! Λάβαμε τη φόρμα σεταρίσματος για <b>' + esc_(biz) + '</b>' + (s.code ? ' (κωδικός πελάτη ' + esc_(s.code) + ')' : '') + '.</p>' +
-    '<p style="font-weight:bold;margin-bottom:4px">Τι ακολουθεί</p><ol style="margin-top:0;padding-left:20px">' + steps.map(function (x) { return '<li>' + link(x) + '</li>'; }).join('') + '</ol>' +
-    '<div style="background:#F2ECFF;border-radius:16px;padding:16px 18px;margin:18px 0"><p style="margin:0 0 8px;font-weight:bold;color:#5B21D6">Ο λογαριασμός σας στο okpublisher</p>' +
+    '<p>' + W.hello + '</p><p>' + W.thanksB + '<b>' + esc_(biz) + '</b>' + (s.code ? esc_(W.code) : '') + '.</p>' +
+    '<p style="font-weight:bold;margin-bottom:4px">' + W.next + '</p><ol style="margin-top:0;padding-left:20px">' + steps.map(function (x) { return '<li>' + link(x) + '</li>'; }).join('') + '</ol>' +
+    '<div style="background:#F2ECFF;border-radius:16px;padding:16px 18px;margin:18px 0"><p style="margin:0 0 8px;font-weight:bold;color:#5B21D6">' + W.acctH + '</p>' +
     acct.map(function (x) { return '<p style="margin:0 0 10px">' + esc_(x) + '</p>'; }).join('') +
-    '<a href="' + CLI_.SITE + '" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#5B21D6;color:#fff;text-decoration:none;font-weight:bold">Ο λογαριασμός μου</a></div>' +
-    '<p>Για οτιδήποτε, απαντήστε σε αυτό το email.</p>' + (sig_() ? '' : '<p style="color:#4A4C66">okpublisher · Ένα ΟΚ τον μήνα. Τα υπόλοιπα τα κάνουμε εμείς.</p>') + '</div>';
-  mailOut_({ to: e, name: CFG.SENDER_NAME, subject: 'Λάβαμε το σετάρισμά σας · ο λογαριασμός σας στο okpublisher', body: text, htmlBody: html });
+    '<a href="' + site + '" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#5B21D6;color:#fff;text-decoration:none;font-weight:bold">' + W.btn + '</a></div>' +
+    '<p>' + W.ask + '</p>' + (sig_() ? '' : '<p style="color:#4A4C66">' + W.close + '</p>') + '</div>';
+  mailOut_({ to: e, name: CFG.SENDER_NAME, subject: tx_(L, 'cli.welcome.subj'), body: text, htmlBody: html }, L);
 }
 
 // ------------------------------------------------------------------ API για τη σελίδα του site (doPost)
+// p.lang: η γλώσσα της σελίδας («en» / αλλιώς el), για ό,τι γίνεται πριν από τη σύνδεση.
 function clientApi_(p) {
   const out = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
+  const PL = langNorm_(p && p.lang);
   try {
     const t = p.token;
     switch (String(p.act || '')) {
-      case 'login': return out({ ok: true, message: cliLogin_(p.email) });
-      case 'pin': return out({ ok: true, token: cliPinLogin_(p.email, p.pin) });
-      case 'link': return out({ ok: true, token: cliExchange_(p.code) });
+      case 'login': return out({ ok: true, message: cliLogin_(p.email, PL) });
+      case 'pin': return out({ ok: true, token: cliPinLogin_(p.email, p.pin, PL) });
+      case 'link': return out({ ok: true, token: cliExchange_(p.code, PL) });
       case 'logout': cliLogout_(t); return out({ ok: true });
       case 'data': return out({ ok: true, data: cliData_(t, p.client) });
       case 'save': return out(Object.assign({ ok: true }, cliSave_(t, p.client, p.fields)));
       case 'plan': return out(Object.assign({ ok: true }, cliPlan_(t, p.client, p.plan)));
       case 'stop': return out(Object.assign({ ok: true }, cliStop_(t, p.client)));
       case 'request': return out(Object.assign({ ok: true }, cliRequest_(t, p.client, p.kind, p.data)));
-      default: return out({ ok: false, error: 'Άγνωστη ενέργεια.' });
+      default: return out({ ok: false, error: tx_(PL, 'cli.err.act') });
     }
   } catch (e) {
     const m = String((e && e.message) || e);
-    return out(m === 'login' ? { ok: false, login: true, error: 'Χρειάζεται ξανά σύνδεση.' } : { ok: false, error: m });
+    return out(m === 'login' ? { ok: false, login: true, error: tx_(PL, 'cli.relogin') } : { ok: false, error: m });
   }
 }

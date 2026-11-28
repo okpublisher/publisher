@@ -93,8 +93,9 @@ function prevMonth_(now) {
 
 // ------------------------------------------------------------------ δεδομένα
 function nz_(x) { return x === null || x === undefined ? '' : x; }
-function num_(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
-function pl_(n, one, many) { return num_(n) + ' ' + (Number(n) === 1 ? one : many); }
+// Χιλιάδες με τελεία (στα αγγλικά με κόμμα).
+function num_(n, L) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, L === 'en' ? ',' : '.'); }
+function pl_(n, one, many, L) { return num_(n, L) + ' ' + (Number(n) === 1 ? one : many); }
 function hhmm_(h) { return ('0' + h).slice(-2) + ':00'; }
 function isoTime_(s) { return new Date(String(s || '').replace(/([+-]\d\d)(\d\d)$/, '$1:$2')); }
 
@@ -334,55 +335,53 @@ function buildReport_(K, mr, now) {
   };
 }
 
-function delta_(a, b) {
+function delta_(a, b, L) {
   if (a === undefined || a === null) return '';
-  if (b === undefined || b === null) return num_(a);
+  if (b === undefined || b === null) return num_(a, L);
   const d = Number(a) - Number(b);
-  return num_(b) + ' → ' + num_(a) + ' (' + (d >= 0 ? '+' : '−') + num_(Math.abs(d)) + ')';
+  return num_(b, L) + ' → ' + num_(a, L) + ' (' + (d >= 0 ? '+' : '−') + num_(Math.abs(d), L) + ')';
 }
 
 // Κείμενο της αναφοράς: λίστα από [επικεφαλίδα|null, γραμμή]. Χωρίς τεχνικά σφάλματα (αυτά πάνε στο okpublisher).
-function reportLines_(d, mr) {
-  const L = [], c = d.counts, a = d.account;
-  const names = { REEL: ['reel', 'reels'], CAROUSEL: ['carousel', 'carousel'], IMAGE: ['εικόνα', 'εικόνες'] };
+// Lg: γλώσσα της αναφοράς (Texts.gs).
+function reportLines_(d, mr, Lg) {
+  const L = [], c = d.counts, a = d.account, N = tx_(Lg, 'rep.names'), and = tx_(Lg, 'rep.and');
+  const n_ = function (x) { return num_(x, Lg); };
   const types = ['REEL', 'CAROUSEL', 'IMAGE'].filter(function (t) { return c.by_type[t]; })
-    .map(function (t) { return pl_(c.by_type[t], names[t][0], names[t][1]); });
-  L.push(['Τι δημοσιεύτηκε', 'Instagram: ' + pl_(c.ig_posts, 'post', 'posts') + (types.length ? ' (' + types.join(', ') + ')' : '') +
-    ' και ' + pl_(c.ig_stories, 'story', 'stories')]);
-  if (c.fb_posts || c.fb_stories) L.push([null, 'Facebook: ' + pl_(c.fb_posts, 'post', 'posts') + ' και ' + pl_(c.fb_stories, 'story', 'stories')]);
+    .map(function (t) { return pl_(c.by_type[t], N[t][0], N[t][1], Lg); });
+  L.push([tx_(Lg, 'rep.published'), 'Instagram: ' + pl_(c.ig_posts, N.POST[0], N.POST[1], Lg) + (types.length ? ' (' + types.join(', ') + ')' : '') +
+    and + pl_(c.ig_stories, N.STORY[0], N.STORY[1], Lg)]);
+  if (c.fb_posts || c.fb_stories) L.push([null, 'Facebook: ' + pl_(c.fb_posts, N.POST[0], N.POST[1], Lg) + and + pl_(c.fb_stories, N.STORY[0], N.STORY[1], Lg)]);
   const res = [];
-  if (a.reach !== undefined) res.push(num_(a.reach) + ' λογαριασμοί είδαν το περιεχόμενό σας');
-  if (a.views !== undefined) res.push(num_(a.views) + ' προβολές');
-  if (a.total_interactions !== undefined) res.push(num_(a.total_interactions) + ' αλληλεπιδράσεις (likes, σχόλια, αποθηκεύσεις, κοινοποιήσεις)');
-  else if (d.interactions) res.push(num_(d.interactions) + ' αλληλεπιδράσεις στα posts');
-  if (a.contacts && a.contacts.total) res.push(num_(a.contacts.total) + ' πατήματα σε «Κλήση», «Οδηγίες», «Email» κ.λπ. στο προφίλ');
+  if (a.reach !== undefined) res.push(tx_(Lg, 'rep.reach', n_(a.reach)));
+  if (a.views !== undefined) res.push(tx_(Lg, 'rep.views', n_(a.views)));
+  if (a.total_interactions !== undefined) res.push(tx_(Lg, 'rep.inter', n_(a.total_interactions)));
+  else if (d.interactions) res.push(tx_(Lg, 'rep.inter.posts', n_(d.interactions)));
+  if (a.contacts && a.contacts.total) res.push(tx_(Lg, 'rep.contacts', n_(a.contacts.total)));
   if (res.length) {
-    L.push(['Αποτελέσματα στο Instagram' + (monthDays_(mr) > a.days ? ' (τελευταίες ' + a.days + ' ημέρες του μήνα)' : ''), res[0]]);
+    L.push([tx_(Lg, 'rep.results', monthDays_(mr) > a.days, a.days), res[0]]);
     res.slice(1).forEach(function (r) { L.push([null, r]); });
   }
   const f = d.followers, fl = [];
-  if (f.now.ig !== undefined) fl.push('Instagram ' + delta_(f.now.ig, f.prev && f.prev.ig));
-  if (f.now.fb !== undefined) fl.push('Facebook ' + delta_(f.now.fb, f.prev && f.prev.fb));
-  if (fl.length) L.push(['Ακόλουθοι', fl.join(' · ')]);
+  if (f.now.ig !== undefined) fl.push('Instagram ' + delta_(f.now.ig, f.prev && f.prev.ig, Lg));
+  if (f.now.fb !== undefined) fl.push('Facebook ' + delta_(f.now.fb, f.prev && f.prev.fb, Lg));
+  if (fl.length) L.push([tx_(Lg, 'rep.followers'), fl.join(' · ')]);
   if (d.top.length) {
-    L.push(['Τα posts με τη μεγαλύτερη εμβέλεια', null]);
+    L.push([tx_(Lg, 'rep.top'), null]);
     d.top.forEach(function (t, i) {
-      L.push([null, (i + 1) + '. ' + t.date + ' ' + INS_.TYPE_EL[t.type] + ': ' + num_(t.reach) + ' λογαριασμοί' +
-        (t.interactions !== '' ? ', ' + num_(t.interactions) + ' αλληλεπιδράσεις' : '') + (t.link ? ' — ' + t.link : '')]);
+      L.push([null, tx_(Lg, 'rep.top.line', i, t.date, tx_(Lg, 'rep.type')[t.type], n_(t.reach), t.interactions !== '' ? n_(t.interactions) : '', t.link)]);
     });
   }
   if (d.stories.count) {
-    L.push(['Stories', pl_(d.stories.count, 'story', 'stories') + (d.stories.avg_reach !== null ? ', κατά μέσο όρο ' + num_(d.stories.avg_reach) + ' λογαριασμοί το καθένα' : '') + '.']);
+    L.push([tx_(Lg, 'rep.stories'), tx_(Lg, 'rep.stories.line', pl_(d.stories.count, N.STORY[0], N.STORY[1], Lg), d.stories.avg_reach !== null ? n_(d.stories.avg_reach) : null)]);
   }
   const t = d.times, b = t.best;
   if (t.mode === 'auto' && b && b.mode === 'auto') {
-    L.push(['Ώρες δημοσίευσης', 'Οι ακόλουθοί σας είναι πιο πολύ online γύρω στις ' + b.peak_time + '. Τα posts βγαίνουν στις ' + b.post_time +
-      ' και τα stories στις ' + b.story_time + ', αυτόματα με βάση αυτό. Αν προτιμάτε δικές σας ώρες, απαντήστε σε αυτό το email.']);
+    L.push([tx_(Lg, 'rep.times'), tx_(Lg, 'rep.times.auto', b.peak_time, b.post_time, b.story_time)]);
   } else if (t.mode === 'auto') {
-    L.push(['Ώρες δημοσίευσης', 'Μέχρι τους ' + INS_.MIN_FOLLOWERS + ' ακόλουθους χρησιμοποιούμε σταθερές ώρες· μετά τις υπολογίζουμε αυτόματα από το πότε είναι online οι ακόλουθοί σας.']);
+    L.push([tx_(Lg, 'rep.times'), tx_(Lg, 'rep.times.few', INS_.MIN_FOLLOWERS)]);
   } else if (t.mode === 'manual' && t.post_time) {
-    L.push(['Ώρες δημοσίευσης', 'Οι δημοσιεύσεις βγαίνουν στις ώρες που έχουν οριστεί (posts ' + t.post_time + (t.story_time ? ', stories ' + t.story_time : '') + ').' +
-      (b && b.mode === 'auto' ? ' Οι ακόλουθοί σας είναι πιο πολύ online γύρω στις ' + b.peak_time + '· αν θέλετε να περάσουμε σε αυτόματες ώρες, απαντήστε σε αυτό το email.' : '')]);
+    L.push([tx_(Lg, 'rep.times'), tx_(Lg, 'rep.times.manual', t.post_time, t.story_time, b && b.mode === 'auto' ? b.peak_time : '')]);
   }
   return L;
 }
@@ -392,8 +391,8 @@ function monthDays_(mr) { return Math.round((mr.end - mr.start) / 864e5); }
 function esc_(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
 function reportMail_(d, mr) {
-  const title = 'Αναφορά ' + INS_.MONTHS_GEN[mr.m - 1] + ' ' + mr.y;
-  const L = reportLines_(d, mr);
+  const Lg = lang_(d.client), title = tx_(Lg, 'rep.title', mr.m - 1, mr.y);
+  const L = reportLines_(d, mr, Lg);
   const text = [title + ' · ' + d.name, ''];
   const html = ['<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1F2328;max-width:560px">',
     '<h2 style="margin:0 0 4px;font-size:20px">' + esc_(title) + '</h2>', '<div style="color:#57606a;margin-bottom:12px">' + esc_(d.name) + '</div>'];
@@ -407,15 +406,15 @@ function reportMail_(d, mr) {
     }
     if (x[1]) {
       text.push('• ' + x[1]);
-      html.push('<li>' + esc_(x[1]).replace(/(https?:\/\/\S+)/g, '<a href="$1">δείτε το</a>') + '</li>');
+      html.push('<li>' + esc_(x[1]).replace(/(https?:\/\/\S+)/g, '<a href="$1">' + tx_(Lg, 'rep.see') + '</a>') + '</li>');
     }
   });
   if (open) html.push('</ul>');
   // Πελάτης agency: χωρίς «OK Publisher», για να μπορεί η agency να την προωθήσει όπως είναι (Agency.gs).
   const sig = agencyOf_(d.client) ? '' : 'OK Publisher';
-  text.push('', 'Για οποιαδήποτε ερώτηση, απαντήστε σε αυτό το email.');
+  text.push('', tx_(Lg, 'rep.ask'));
   if (sig) text.push(sig);
-  html.push('<p style="margin-top:20px">Για οποιαδήποτε ερώτηση, απαντήστε σε αυτό το email.' + (sig ? '<br>' + sig : '') + '</p></div>');
+  html.push('<p style="margin-top:20px">' + tx_(Lg, 'rep.ask') + (sig ? '<br>' + sig : '') + '</p></div>');
   return { subject: title + ' · ' + d.name, text: text.join('\n'), html: html.join('') };
 }
 

@@ -52,9 +52,9 @@ const ADM_ = {
   LOGIN_TTL_S: 900,
   MAX_SESSIONS: 40,
   CLIENTS_CACHE_S: 300,
-  CLIENTS_KEY: 'adm:clients:4',   // αλλάζει όταν αλλάζουν τα πεδία, για να μη μείνει παλιό cache μετά το ανέβασμα
+  CLIENTS_KEY: 'adm:clients:5',   // αλλάζει όταν αλλάζουν τα πεδία, για να μη μείνει παλιό cache μετά το ανέβασμα
   LEADS_CACHE_S: 60,
-  LEADS_KEY: 'adm:leads:6',
+  LEADS_KEY: 'adm:leads:7',
   GROUPS_KEY: 'adm:groups:1',
   GROUP_RE: /^[a-z0-9][a-z0-9-]{1,39}$/,
   REF_URL: 'https://okpublisher.gr/',
@@ -85,7 +85,7 @@ function admUsers_() {
     if (em && ADM_.ROLES.indexOf(x.role) >= 0) u[em] = { role: x.role, name: String(x.name || '').slice(0, 80),
       ref: ADM_.REF_RE.test(String(x.ref || '')) ? String(x.ref) : '',
       pcts: (Array.isArray(x.pcts) ? x.pcts : []).filter(function (p) { return p && /^\d{4}-\d{2}$/.test(p.from) && p.pct >= 0 && p.pct <= ADM_.PCT_MAX; }).slice(-24) };
-    if (em && x.role === 'agency' && u[em]) { u[em].discs = agencyDiscs_(x); u[em].disc = agencyDisc_(x); }
+    if (em && x.role === 'agency' && u[em]) { u[em].discs = agencyDiscs_(x); u[em].disc = agencyDisc_(x); if (x.lang === 'en') u[em].lang = 'en'; }
   });
   const o = admOwner_();
   if (o) u[o] = { role: 'admin', name: 'okpublisher', owner: true, ref: '', pcts: [] };
@@ -96,7 +96,7 @@ function admSaveUsers_(u) {
   const c = {};
   Object.keys(u).forEach(function (e) {
     if (!u[e].owner) c[e] = { role: u[e].role, name: u[e].name || '', ref: u[e].ref || '', pcts: u[e].pcts || [] };
-    if (!u[e].owner && u[e].role === 'agency') { c[e].discs = agencyDiscs_(u[e]); c[e].disc = agencyDisc_(u[e]); }
+    if (!u[e].owner && u[e].role === 'agency') { c[e].discs = agencyDiscs_(u[e]); c[e].disc = agencyDisc_(u[e]); if (u[e].lang === 'en') c[e].lang = 'en'; }
   });
   P_().setProperty('ADMIN_USERS', JSON.stringify(c));
 }
@@ -144,16 +144,12 @@ function admLogin_(email) {
   const code = admRandom_(), pin = admPin_();
   c.put('adm:code:' + admHash_(code), e, ADM_.LOGIN_TTL_S);
   c.put('adm:pin:' + admHash_(e), JSON.stringify({ h: admHash_(e + '|' + pin), n: 0 }), ADM_.LOGIN_TTL_S);
-  const link = ADM_.SITE + '#t=' + code;
+  const L = admUserLang_(admUsers_()[e]), link = ADM_.SITE + (L === 'en' ? '?lang=en' : '') + '#t=' + code;
   MailApp.sendEmail(withSig_({
-    to: e, name: CFG.SENDER_NAME, subject: 'Κωδικός ' + pin + ' για το διαχειριστικό okpublisher',
-    body: 'Ο κωδικός σας: ' + pin + '\n\nΓράψτε τον στη σελίδα του διαχειριστικού, ή ανοίξτε τον σύνδεσμο και πατήστε «Σύνδεση»:\n' + link +
-      '\n\nΙσχύει 15 λεπτά και μία φορά. Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email.',
-    htmlBody: '<div style="font:15px/1.6 Arial,sans-serif;color:#14162E">Ο κωδικός σας για το διαχειριστικό του okpublisher:' +
-      '<p style="font:bold 32px/1.2 Arial,sans-serif;letter-spacing:6px;color:#5B21D6;margin:18px 0">' + pin + '</p>' +
-      '<p>Γράψτε τον στη σελίδα, ή <a href="' + esc_(link) + '">ανοίξτε τον σύνδεσμο</a> και πατήστε «Σύνδεση».</p>' +
-      '<p style="color:#4A4C66">Ισχύει 15 λεπτά και μία φορά. Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email.</p></div>',
-  }));
+    to: e, name: CFG.SENDER_NAME, subject: tx_(L, 'adm.code.subj', pin),
+    body: tx_(L, 'adm.code.body', pin, link),
+    htmlBody: tx_(L, 'adm.code.html', pin, link),
+  }, false, null, L));
   return ADM_.LOGIN_MSG;
 }
 
@@ -211,7 +207,17 @@ function admLogout_(token) {
 }
 
 // ------------------------------------------------------------------ ενέργειες διαχειριστή
-function admSaveUser_(token, email, name, role, pct) {
+// Γλώσσα ενός χρήστη του διαχειριστικού: μόνο οι agencies μπορεί να έχουν αγγλικά (διαχειριστές, πωλητές: ελληνικά).
+function admUserLang_(u) { return u && u.role === 'agency' && u.lang === 'en' ? 'en' : 'el'; }
+// Η Ιδιότητα LANG_<κλειδί agency> από τον χρήστη της (για τα email της: lang_).
+function admAgencyLangSync_(u) {
+  if (!u || u.role !== 'agency' || !u.ref) return;
+  const K = agencyKey_(u.ref), want = admUserLang_(u), has = cprop_(K, 'LANG', '');
+  if (want === 'en' && has !== 'en') P_().setProperty('LANG_' + K, 'en');
+  else if (want !== 'en' && has) P_().deleteProperty('LANG_' + K);
+}
+
+function admSaveUser_(token, email, name, role, pct, lang) {
   const me = admSession_(token);
   admNeedAdmin_(me);
   const e = admEmail_(email);
@@ -224,6 +230,9 @@ function admSaveUser_(token, email, name, role, pct) {
   let discMail = null;
   if (old.role === 'agency' && role !== 'agency' && admAgencyClients_(old.ref).length) throw new Error('Η agency έχει πελάτες: πρώτα βγάλ\' τους (Πελάτες → Ενέργειες → Agency).');
   u[e] = { role: role, name: String(name || '').trim().slice(0, 80), ref: old.ref || '', pcts: old.pcts || [] };
+  // Γλώσσα agency (email, διαχειριστικό): «en» ή «el»· χωρίς τιμή μένει όπως ήταν.
+  const lg = lang === undefined || lang === null || String(lang).trim() === '' ? (old.lang === 'en' ? 'en' : '') : (langNorm_(lang) === 'en' ? 'en' : '');
+  if (role === 'agency' && lg) u[e].lang = lg;
   if ((role === 'sales' || role === 'agency') && !u[e].ref) u[e].ref = admNewRef_(u);
   if (role === 'agency') {
     // Έκπτωση % στα πακέτα (το πεδίο «%» της φόρμας)· αλλάζει όποτε θέλει ο διαχειριστής, ισχύει από την επόμενη χρέωση.
@@ -235,6 +244,7 @@ function admSaveUser_(token, email, name, role, pct) {
     if (prev !== null && set.from && set.from !== '0000-01-01') discMail = { prev: prev, d: Math.round(d * 100) / 100, from: set.from };
     P_().setProperty('NAME_' + agencyKey_(u[e].ref), u[e].name || e);
     P_().setProperty('NOTIFY_TO_' + agencyKey_(u[e].ref), e);
+    admAgencyLangSync_(u[e]);
   } else if (pct !== undefined && pct !== null && String(pct).trim() !== '') {
     const n = Number(String(pct).replace(',', '.'));
     if (!(n >= 0 && n <= ADM_.PCT_MAX)) throw new Error('Η προμήθεια είναι ποσοστό από 0 έως ' + ADM_.PCT_MAX + '.');
@@ -248,18 +258,16 @@ function admSaveUser_(token, email, name, role, pct) {
   if (discMail) {
     try {
       const today = athens_(new Date(), 'yyyy-MM-dd');
-      notify_(agencyKey_(u[e].ref), 'Αλλαγή έκπτωσης: ' + discMail.d + '%', 'Η έκπτωσή σας στα πακέτα αλλάζει από ' + discMail.prev + '% σε ' + discMail.d + '%' +
-        (discMail.from > today ? ' από τις ' + dm_(discMail.from, true) + ' (' + AGENCY_.NOTICE_DAYS + ' μέρες από σήμερα, όροι συνεργασίας §4)' : ', από την επόμενη χρέωση') +
-        '. Για οτιδήποτε, απαντήστε σε αυτό το email.\n\nΌροι συνεργασίας: ' + AGENCY_.TERMS);
+      const L = admUserLang_(u[e]);
+      notify_(agencyKey_(u[e].ref), tx_(L, 'ag.disc.subj', discMail.d), tx_(L, 'ag.disc.body', discMail.prev, discMail.d, discMail.from > today,
+        dm_(discMail.from, true), AGENCY_.NOTICE_DAYS, tx_(L, 'ag.terms')));
     } catch (x) { console.log('email έκπτωσης: ' + x.message); }
   }
   if (isNew && role === 'agency') {
     try {
-      mailOut_({ to: e, name: CFG.SENDER_NAME, subject: 'Καλώς ήρθατε στο okpublisher (agency)',
-        body: 'Καλώς ήρθατε! Το διαχειριστικό σας: ' + ADM_.SITE + '\nΓράψτε το email σας και θα σας έρθει κωδικός.\n\n' +
-          'Για κάθε νέο πελάτη σας, συμπληρώστε τη φόρμα σεταρίσματος από τον σύνδεσμό σας: ' + admLink_(u[e].ref, 'setup.html') + '\n' +
-          'Με το email σας στη θέση του email εγκρίσεων: όλα τα email του πελάτη (πρόγραμμα για ΟΚ, αναφορές) έρχονται μόνο σε εσάς.\n\n' +
-          'Τιμή: τα πακέτα με έκπτωση ' + u[e].disc + '%, μία χρέωση τον μήνα για όλους τους πελάτες σας.\nΌροι συνεργασίας: ' + AGENCY_.TERMS });
+      const L = admUserLang_(u[e]);
+      mailOut_({ to: e, name: CFG.SENDER_NAME, subject: tx_(L, 'ag.welcome.subj'),
+        body: tx_(L, 'ag.welcome.body', ADM_.SITE + (L === 'en' ? '?lang=en' : ''), admLink_(u[e].ref, 'setup.html') + (L === 'en' ? '&lang=en' : ''), u[e].disc, tx_(L, 'ag.terms')) }, L);
     } catch (x) { console.log('email νέας agency: ' + x.message); }
   } else if (isNew) {
     const ref = u[e].ref;
@@ -340,7 +348,7 @@ function admData_(token) {
   const assign = admJson_('ADMIN_ASSIGN');
   const users = admEnsureRefs_(admUsers_());
   const mu = users[me.email] || {};
-  const out = { me: { email: me.email, name: me.name, role: me.role, owner: me.owner }, now: new Date().toISOString(), errors: [] };
+  const out = { me: { email: me.email, name: me.name, role: me.role, owner: me.owner, lang: admUserLang_(users[me.email]) }, now: new Date().toISOString(), errors: [] };
   if (mu.ref) {
     out.me.ref = mu.ref; out.me.link = admLink_(mu.ref); out.me.setup_link = admLink_(mu.ref, 'setup.html');
     out.me.pct = admPct_(mu.pcts, ym_(new Date()));
@@ -444,6 +452,7 @@ function admData_(token) {
       const u = users[e];
       const r = { email: e, name: u.name || '', role: u.role, owner: !!u.owner, ref: u.ref || '', link: admLink_(u.ref), pct: admPct_(u.pcts, ym), has_pct: !!(u.pcts && u.pcts.length) };
       if (u.role === 'agency') {
+        r.lang = admUserLang_(u);
         const a = agencies.filter(function (x) { return x.email === e; })[0];
         try { r.agency = a ? admAgencyInfo_(a) : null; } catch (x) { r.agency = null; out.errors.push('Agency ' + e + ': ' + x.message); }
       }
@@ -463,7 +472,8 @@ function admSetupLink_(l, ref, users) {
   const u = (l.seller && users[l.seller]) || null, agency = !!(u && u.role === 'agency');
   // Κωδικός: του πωλητή/agency της επαφής (ανάθεση ή πρώτος σύνδεσμος), αλλιώς σύσταση πελάτη· «κανείς» → χωρίς κωδικό.
   const p = (u && u.ref) || (l.src && l.src.how === 'referral' && ADM_.LEAD_REF_RE.test(String(ref || '')) ? String(ref) : '');
-  return ADM_.REF_URL + 'setup.html' + (p ? '?p=' + p : '') +
+  const q = [p ? 'p=' + p : '', langNorm_(l.lang) === 'en' ? 'lang=en' : ''].filter(String).join('&');   // αγγλική επαφή → αγγλικό σετάρισμα
+  return ADM_.REF_URL + 'setup.html' + (q ? '?' + q : '') +
     admPrefill_({ b: l.business, n: l.name, e: agency ? '' : l.email, p: admPlanName_(l.plan), s: l.social });
 }
 // '#d=' + base64url(JSON) μόνο με τα μη κενά πεδία (ίδια μορφή με το prefill_ του Form.gs).
@@ -622,6 +632,7 @@ function admClients_() {
     dirs.concat(all).filter(function (K, i, a) { return a.indexOf(K) === i; }).forEach(function (K) {
       let cfg = null, st = null;
       try { cfg = ghJson_('clients/' + K + '/config.json'); } catch (e) { cfg = null; }
+      try { langSync_(K, cfg); } catch (e) { /* μόνο η γλώσσα των email */ }
       try { st = ghJson_('clients/' + K + '/state.json'); } catch (e) { st = null; }
       let pc = null;
       try { pc = ghJson_('clients/' + K + '/package_change.json'); } catch (e) { pc = null; }
@@ -637,6 +648,7 @@ function admClients_() {
         has_config: !!cfg,
         no_approval: !!(cfg && cfg.approval === 'none'), cfg_agency: cfg && cfg.agency ? String(cfg.agency) : '',
         music: { stories: !!(cfg && cfg.music && cfg.music.stories === true) },
+        lang: cfg && langNorm_(cfg.language) === 'en' ? 'en' : 'el',
         days: cfg ? { posts: admDays_(cfg.post_days), stories: admDays_(cfg.story_days), post_time: cfg.times === 'auto' ? '' : String(cfg.post_time || ''),
           story_time: cfg.times === 'auto' ? '' : String(cfg.story_time || ''), auto: cfg.times === 'auto' } : null,
       };
@@ -648,7 +660,7 @@ function admClients_() {
     return { key: K, code: g.code, name: nm !== K ? nm : (g.name || K), package: g.package, group: g.group, note: g.note,
       accounts: g.accounts, approval: g.approval, active: g.active, free: g.free || null, pkg_change: g.pkg_change || null,
       has_config: g.has_config !== false, has_email: !!String(cprop_(K, 'NOTIFY_TO', '')).trim(), no_approval: !!g.no_approval, days: g.days || null,
-      agency: agencyOf_(K), cfg_agency: g.cfg_agency || '', music: g.music || { stories: false },
+      agency: agencyOf_(K), cfg_agency: g.cfg_agency || '', music: g.music || { stories: false }, lang: g.lang || 'el', mail_lang: lang_(K),
       referral: agencyOf_(K) ? null : { link: cprop_(K, 'REFCODE', '') ? REFERRAL_.SITE + '?p=' + cprop_(K, 'REFCODE', '') : '',
         credit_eur: referralCredit_(K) / 100, count: Number(cprop_(K, 'REFERRAL_COUNT', '0')) || 0, by: cprop_(K, 'REFERRAL_DONE', '') },
       live: live.indexOf(K) >= 0, test: live.indexOf(K) < 0 && all.indexOf(K) >= 0,
@@ -660,7 +672,8 @@ function admClients_() {
 function admDays_(a) { return Array.isArray(a) ? a.map(String).slice(0, 7) : []; }
 
 // Σύνοψη πληρωμών ενός πελάτη (χωρίς κωδικούς Viva). Από 26/11/2026 με «μέρα» πελάτη (περίοδοι) και το «Συνεχίζουμε;».
-function admBilling_(K) {
+// L: γλώσσα των ετικετών (σελίδα πελάτη)· χωρίς L ελληνικά (διαχειριστικό).
+function admBilling_(K, L) {
   const st = billState_(K);
   if (!st) return null;
   const now = new Date();
@@ -672,16 +685,16 @@ function admBilling_(K) {
   }
   if (!st.start) return null;
   const cur = periodOf_(st, now), months = st.months || {};
-  const list = Object.keys(months).sort().slice(-6).map(function (m) { return { month: m, label: perShort_(st, m), st: String(months[m].st || ''), pay: String(months[m].pay || '') }; });
+  const list = Object.keys(months).sort().slice(-6).map(function (m) { return { month: m, label: perShort_(st, m, L), st: String(months[m].st || ''), pay: String(months[m].pay || '') }; });
   let next = st.start && st.start > cur ? st.start : cur;         // η πρώτη περίοδος από σήμερα που δεν έχει πληρωθεί
   for (let i = 0; i < 24 && months[next] && months[next].st === 'paid'; i++) next = nextYm_(next);
   if (st.stop_after && next > st.stop_after) next = '';
   const unpaid = Object.keys(months).filter(function (m) { return m <= cur && months[m].st !== 'paid' && months[m].st !== 'cancelled'; }).sort();
   return { plan: String(st.plan || ''), amount_eur: st.amount ? st.amount / 100 : 0, start: st.start || '', stop_after: st.stop_after || '',
     card: !!st.tx, months: list, next: next, next_date: next ? perStart_(st, next) : '', day: billDay_(st),
-    change: st.change ? { plan: String(st.change.plan), from: String(st.change.from), from_label: perShort_(st, st.change.from) } : null,
-    stop_label: st.stop_after ? perShort_(st, st.stop_after) : '',
-    unpaid: unpaid, unpaid_labels: unpaid.map(function (m) { return perShort_(st, m); }) };
+    change: st.change ? { plan: String(st.change.plan), from: String(st.change.from), from_label: perShort_(st, st.change.from, L) } : null,
+    stop_label: st.stop_after ? perShort_(st, st.stop_after, L) : '',
+    unpaid: unpaid, unpaid_labels: unpaid.map(function (m) { return perShort_(st, m, L); }) };
 }
 
 // Επαφές και σεταρίσματα από το Sheet της φόρμας (CSV με το token του script). Cache 1′.
@@ -707,7 +720,7 @@ function admLeads_() {
         music_stories: v(r, 'Μουσική στα stories'),
         bill_name: v(r, 'Επωνυμία τιμολόγησης'), afm: v(r, 'ΑΦΜ'), bill_check: v(r, 'Έλεγχος τιμολόγησης'), trial: v(r, 'Δωρεάν εβδομάδα'),
         ref: v(r, 'Σύσταση').toLowerCase(), website: v(r, 'Ιστοσελίδα'), other: v(r, 'Άλλα').slice(0, 1500),
-        help: v(r, 'Άλλα').indexOf(ADM_.HELP_TAG) === 0 };
+        help: v(r, 'Άλλα').indexOf(ADM_.HELP_TAG) === 0, lang: langNorm_(v(r, 'Γλώσσα')) };
     }).reverse(),
   };
   try { cache.put(ADM_.LEADS_KEY, JSON.stringify(res), ADM_.LEADS_CACHE_S); } catch (e) { /* πολύ μεγάλο: χωρίς cache */ }
@@ -774,7 +787,7 @@ function adminApi_(p) {
       case 'link': return out({ ok: true, token: admExchange_(p.code) });
       case 'logout': admLogout_(t); return out({ ok: true });
       case 'data': return out({ ok: true, data: admData_(t) });
-      case 'save_user': admSaveUser_(t, p.email, p.name, p.role, p.pct); return out({ ok: true });
+      case 'save_user': admSaveUser_(t, p.email, p.name, p.role, p.pct, p.lang); return out({ ok: true });
       case 'delete_user': admDeleteUser_(t, p.email); return out({ ok: true });
       case 'assign': admAssign_(t, p.key, p.email); return out({ ok: true });
       case 'client_plan': return out({ ok: true, message: admClientPlan_(t, p.client, p.plan) });
@@ -789,6 +802,7 @@ function adminApi_(p) {
       case 'agency_stop': return out({ ok: true, message: admAgencyStop_(t, p.email) });
       case 'client_log_done': return out({ ok: true, message: admClientLogDone_(t, p.client, p.id) });
       case 'client_music': return out({ ok: true, message: admClientMusic_(t, p.client, p.stories) });
+      case 'client_lang': return out({ ok: true, message: admClientLang_(t, p.client, p.lang) });
       default: return out({ ok: false, error: 'Άγνωστη ενέργεια.' });
     }
   } catch (e) {
@@ -1062,4 +1076,25 @@ function admClientMusic_(token, client, stories) {
   }
   systemNotify_('Μουσική: ' + admWho_(K, cfg), t + '. Από την επόμενη παραγωγή (διαχειριστικό: ' + me.email + ').');
   return t + '. Από το επόμενο πρόγραμμα.';
+}
+
+// Γλώσσα πελάτη (από 29/11/2026): «el» / «en» → config.json "language" (el = χωρίς τιμή) και LANG_<K>. Όλα τα email και οι
+// σελίδες του πελάτη αλλάζουν αμέσως· το πρόγραμμα έγκρισης από την επόμενη παραγωγή. Πελάτης agency: τα email του πάνε στην
+// agency, άρα μετρά η γλώσσα της agency (Χρήστες)· εδώ αλλάζει μόνο η τιμή του config.
+function admClientLang_(token, client, lang) {
+  const me = admSession_(token);
+  admNeedAdmin_(me);
+  if (lang !== 'el' && lang !== 'en') throw new Error('Διάλεξε «Ελληνικά» ή «English».');
+  const c = admClientCfg_(client), K = c.K, cfg = c.cfg;
+  if (langNorm_(cfg.language) === lang) return 'Δεν άλλαξε τίποτα.';
+  if (lang === 'en') cfg.language = 'en'; else delete cfg.language;
+  admSaveCfg_(K, cfg, 'γλώσσα ' + lang, me);
+  langSync_(K, cfg);
+  const t = 'Γλώσσα επικοινωνίας: ' + (lang === 'en' ? 'English' : 'Ελληνικά');
+  if (!agencyOf_(K)) {
+    try { cliLogAdd_(K, 'change', lang === 'en' ? 'Language' : 'Γλώσσα', [lang === 'en' ? 'Language: English' : 'Γλώσσα: Ελληνικά'], 'okpublisher'); } catch (e) { /* μόνο το ιστορικό */ }
+  }
+  systemNotify_('Γλώσσα: ' + admWho_(K, cfg), t + '. Email και σελίδες αμέσως· το πρόγραμμα από την επόμενη παραγωγή (διαχειριστικό: ' + me.email + ').' +
+    (agencyOf_(K) ? ' Πελάτης agency: τα email του πάνε στην agency, στη γλώσσα της agency.' : ''));
+  return t + '. Email και σελίδες αμέσως· το πρόγραμμα από την επόμενη παραγωγή.' + (agencyOf_(K) ? ' (Πελάτης agency: τα email πάνε στη γλώσσα της agency.)' : '');
 }

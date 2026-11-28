@@ -111,10 +111,7 @@ function sendUploadLink() { manualOnly_('sendUploadLink');
   folderClients_().forEach(function (K) {
     if (!cprop_(K, 'NOTIFY_TO', '')) { console.log('[' + K + '] Λείπει NOTIFY_TO_' + K + ', δεν στάλθηκε σύνδεσμος.'); return; }
     const link = url + '?c=' + K + '&key=' + uploadKey_(K);
-    notify_(K, 'Σύνδεσμος για τη συντόμευση «Στείλε στο ΥΛΙΚΟ»',
-      'Αντιγράψτε από το κινητό αυτόν τον σύνδεσμο και επικολλήστε τον στη συντόμευση (στην πρώτη «Λήψη περιεχομένων URL»):\n\n' +
-      link + '\n\nΓια έτοιμα reels (υποφάκελος «' + READY_REELS_DIR + '»):\n\n' + link + '&dir=reels' +
-      '\n\nΜην τον μοιράζεστε εκτός ομάδας: όποιος τον έχει μπορεί να ανεβάσει αρχεία στον φάκελό σας.');
+    notify_(K, tx_(lang_(K), 'upload.subj'), tx_(lang_(K), 'upload.body', link, READY_REELS_DIR));
     console.log('[' + K + '] Στάλθηκε email με τον σύνδεσμο. Δοκιμή σε browser: ' + link + ' → πρέπει να γράφει "ok": true');
   });
 }

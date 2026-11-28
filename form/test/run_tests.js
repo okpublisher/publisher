@@ -40,7 +40,7 @@ function makeEnv() {
     }; } },
     LockService: { getScriptLock: function () { return { tryLock: function () { return true; }, releaseLock: function () {} }; } },
     Session: { getEffectiveUser: function () { return { getEmail: function () { return ME; } }; } },
-    MailApp: { sendEmail: function (o) { mails.push(o); } },
+    MailApp: { sendEmail: function (o) { if (process.env.GOLDEN_OUT) GOLD.push({ test: GOLD_TEST, kind: 'mail', o: JSON.parse(JSON.stringify(o)) }); mails.push(o); } },
     Utilities: { Charset: { UTF_8: 'UTF-8' },
       base64Encode: function (x) { return (typeof x === 'string' ? Buffer.from(x, 'utf8') : Buffer.from(x)).toString('base64'); } },
     ContentService: {
@@ -67,6 +67,9 @@ function owner(e) { return e.mails.filter(function (m) { return m.to === ME; });
 function replies(e) { return e.mails.filter(function (m) { return m.to !== ME; }); }
 
 const tests = [];
+// GOLDEN_OUT=<αρχείο>: γράφει κάθε email ανά δοκιμή, για σύγκριση πριν/μετά από μια αλλαγή κειμένων.
+const GOLD = [];
+let GOLD_TEST = '';
 function test(name, fn) { tests.push([name, fn]); }
 
 test('αίτηση: γραμμή «νέο» + email στον λογαριασμό της φόρμας + αυτόματη απάντηση μόνο στον ενδιαφερόμενο', function () {
@@ -551,7 +554,9 @@ test('appsscript.json: εφαρμογή ιστού, εκτέλεση ως ο ι�
 
 let failed = 0;
 tests.forEach(function (t) {
+  GOLD_TEST = t[0];
   try { t[1](); console.log('✓ ' + t[0]); } catch (err) { failed++; console.log('✗ ' + t[0] + '\n   ' + err.message); }
 });
 console.log((tests.length - failed) + '/' + tests.length + ' δοκιμές OK');
+if (process.env.GOLDEN_OUT) fs.writeFileSync(process.env.GOLDEN_OUT, JSON.stringify(GOLD));
 process.exit(failed ? 1 : 0);

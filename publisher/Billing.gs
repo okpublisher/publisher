@@ -121,13 +121,13 @@ function vivaBasic_() {
 
 // Νέα παραγγελία πληρωμής (Smart Checkout) με αποθήκευση κάρτας για τη μηνιαία χρέωση.
 function vivaCreateOrder_(K, st, month, label) {
-  const to = String(cprop_(K, 'NOTIFY_TO', '')).split(',')[0].trim();
+  const to = String(cprop_(K, 'NOTIFY_TO', '')).split(',')[0].trim(), L = lang_(K);
   const body = {
     amount: st.amount, allowRecurring: true,
     paymentTimeout: Number(prop_('VIVA_LINK_SECONDS', BILL_.LINK_SECONDS)),
-    customerTrns: 'okpublisher · ' + st.plan + ' · ' + (label || perShort_(st, month)),
+    customerTrns: 'okpublisher · ' + planName_(st.plan, L) + ' · ' + (label || perShort_(st, month, L)),   // φαίνεται στη σελίδα πληρωμής / απόδειξη
     merchantTrns: 'okp ' + K + ' ' + month,
-    customer: { email: to, fullName: clientName_(K), countryCode: 'GR', requestLang: 'el-GR' },
+    customer: { email: to, fullName: clientName_(K), countryCode: 'GR', requestLang: LANG_.VIVA[L] },   // γλώσσα σελίδας πληρωμής και email της Viva
     tags: ['okpublisher', K, month],
   };
   const src = String(prop_('VIVA_SOURCE_CODE', '')).trim();
@@ -148,7 +148,8 @@ function vivaCreateOrder_(K, st, month, label) {
   return String(j.orderCode);
 }
 
-function vivaLink_(orderCode) { return vivaHosts_().web + '/web/checkout?ref=' + encodeURIComponent(orderCode) + '&color=5B21D6'; }
+// L = 'en': και lang στον σύνδεσμο (υπερισχύει της γλώσσας που είχε διαλέξει ο πελάτης σε προηγούμενη πληρωμή στη Viva).
+function vivaLink_(orderCode, L) { return vivaHosts_().web + '/web/checkout?ref=' + encodeURIComponent(orderCode) + '&color=5B21D6' + (L === 'en' ? '&lang=' + LANG_.VIVA.en : ''); }
 
 // Πληρώθηκε η παραγγελία; Επιστρέφει { tx, amount } της πετυχημένης συναλλαγής ή null.
 function vivaPaidTx_(orderCode) {
@@ -165,7 +166,8 @@ function vivaPaidTx_(orderCode) {
 
 // Μηνιαία χρέωση με το ID της πρώτης συναλλαγής. { ok, tx, error }
 function vivaCharge_(st, K, month) {
-  const body = { amount: st.amount, customerTrns: 'okpublisher · ' + st.plan + ' · ' + perShort_(st, month), merchantTrns: 'okp ' + K + ' ' + month };
+  const L = lang_(K);
+  const body = { amount: st.amount, customerTrns: 'okpublisher · ' + planName_(st.plan, L) + ' · ' + perShort_(st, month, L), merchantTrns: 'okp ' + K + ' ' + month };
   const src = String(prop_('VIVA_SOURCE_CODE', '')).trim();
   if (src) body.sourceCode = src;
   const r = UrlFetchApp.fetch(vivaHosts_().web + '/api/transactions/' + encodeURIComponent(st.tx), { method: 'post', muteHttpExceptions: true,
@@ -211,25 +213,23 @@ function perRange_(st, ym) {
   return dm_(a, a.slice(0, 4) !== b.slice(0, 4)) + '–' + dm_(b, true);
 }
 // Το ίδιο, με το όνομα του μήνα / τις ημερομηνίες σε <b> (για τις σελίδες).
-function perForB_(st, ym) { return billDay_(st) === 1 ? 'τον <b>' + esc_(monthLabel_(ym)) + '</b>' : 'την περίοδο <b>' + esc_(perRange_(st, ym)) + '</b>'; }
-function perFor_(st, ym) { return billDay_(st) === 1 ? 'τον ' + monthLabel_(ym) : 'την περίοδο ' + perRange_(st, ym); }
-function perNom_(st, ym) { return billDay_(st) === 1 ? 'Μήνας: ' + monthNom_(ym) : 'Περίοδος: ' + perRange_(st, ym); }
-function perShort_(st, ym) { return billDay_(st) === 1 ? monthNom_(ym) : perRange_(st, ym); }
+// L: γλώσσα του κειμένου (Texts.gs)· χωρίς L = ελληνικά (και τα email προς το okpublisher).
+function perForB_(st, ym, L) { return tx_(L, 'per.forB', billDay_(st) === 1, monthLabel_(ym, L), perRange_(st, ym)); }
+function perFor_(st, ym, L) { return tx_(L, 'per.for', billDay_(st) === 1, monthLabel_(ym, L), perRange_(st, ym)); }
+function perNom_(st, ym, L) { return tx_(L, 'per.nom', billDay_(st) === 1, monthNom_(ym, L), perRange_(st, ym)); }
+function perShort_(st, ym, L) { return billDay_(st) === 1 ? monthNom_(ym, L) : perRange_(st, ym); }
 // «έως τις 15 του μήνα» (1η) ή «έως τις 10/3» (η n-οστή μέρα της περιόδου ym).
-function perBy_(st, ym, n) { return billDay_(st) === 1 ? 'έως τις ' + n + ' του μήνα' : 'έως τις ' + dm_(addDays_(perStart_(st, ym), n - 1)); }
+function perBy_(st, ym, n, L) { return tx_(L, 'per.by', billDay_(st) === 1, n, dm_(addDays_(perStart_(st, ym), n - 1))); }
 // Για τη διακοπή (όροι Α.8), χωρίς συγκεκριμένη περίοδο.
-function stopRule_(st) { return billDay_(st) === 1 ? 'έως τις 15 του μήνα' : 'μέσα στις πρώτες 15 μέρες της περιόδου'; }
+function stopRule_(st, L) { return tx_(L, 'stop.rule', billDay_(st) === 1); }
 // ---------------------------------------------------------------- διακοπή συνδρομής
 function billingStop_(K, st, after, quiet, how) {
   st.stop_after = after;
   billSave_(K, st);
   billLog_(K, after, 0, 'λύση (' + how + ')', 'καμία χρέωση μετά ' + perFor_(st, after), '');
   if (quiet) return;
-  notify_(K, 'Η συνδρομή σας σταματά μετά ' + perFor_(st, after),
-    'Λάβαμε το αίτημά σας. Η συνδρομή σας (' + st.plan + ') σταματά μετά ' + perFor_(st, after) + ': ' +
-    'οι δημοσιεύσεις συνεχίζονται έως το τέλος του μήνα και δεν θα γίνει καμία άλλη χρέωση. ' +
-    'Μετά αφαιρούμε την πρόσβασή μας και σβήνουμε τα στοιχεία σας μέσα σε 30 ημέρες. Ό,τι έχει δημοσιευτεί μένει στη σελίδα σας.\n\n' +
-    'Ευχαριστούμε για τη συνεργασία! Αν αλλάξετε γνώμη, απαντήστε σε αυτό το email.');
+  const L = lang_(K);
+  notify_(K, tx_(L, 'stop.subj', perFor_(st, after, L)), tx_(L, 'stop.body', planName_(st.plan, L), perFor_(st, after, L)));
 }
 
 function billKey_(K) {
@@ -252,26 +252,26 @@ function esc_(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 // Email πληρωμής με το κουμπί «Διακοπή συνδρομής» (και ως σύνδεσμο στο απλό κείμενο).
 function billNotify_(K, subject, text) {
-  const st0 = billState_(K), ag = !!(st0 && st0.agency);
-  const u = cancelUrl_(K), pu = ag ? '' : planUrl_(K), rule = stopRule_(st0);
-  if (ag && st0.agency.lines && st0.agency.lines.length && !/\nΑνάλυση:/.test(text)) {
-    text += '\n\nΑνάλυση:\n' + st0.agency.lines.map(function (l) { return '• ' + l; }).join('\n');
+  const st0 = billState_(K), ag = !!(st0 && st0.agency), L = lang_(K);
+  const u = cancelUrl_(K), pu = ag ? '' : planUrl_(K), rule = stopRule_(st0, L), bd = '\n' + tx_(L, 'bn.breakdown');
+  if (ag && st0.agency.lines && st0.agency.lines.length && text.indexOf(bd) < 0) {
+    text += '\n' + bd + '\n' + st0.agency.lines.map(function (l) { return '• ' + l; }).join('\n');
   }
-  if (st0 && st0.amount_full && st0.referral_use) text += '\n\nΈκπτωση σύστασης: −€' + euros_(st0.referral_use) + ' (κανονικά €' + euros_(st0.amount_full) + ').';
+  if (st0 && st0.amount_full && st0.referral_use) text += '\n\n' + tx_(L, 'bn.refdisc', euros_(st0.referral_use, L), euros_(st0.amount_full, L));
   let rl = '';
   try { rl = referralLine_(K); } catch (e) { rl = ''; }
   if (rl) text += '\n\n' + rl;
-  if (!ag) text += '\n\nΟ λογαριασμός σας (στοιχεία, πακέτο, δημοσιεύσεις, πληρωμές): ' + CLI_.SITE;
-  const tail = (pu ? '\n\nΑλλαγή πακέτου: ' + pu : '') +
-    (u ? '\n\nΔιακοπή συνδρομής: ' + u : '\n\nΓια διακοπή της συνδρομής, απαντήστε σε αυτό το email ' + rule + '.');
+  if (!ag) text += '\n\n' + tx_(L, 'bn.account', clientSiteUrl_(L));
+  const tail = (pu ? '\n\n' + tx_(L, 'bn.planlink') + pu : '') +
+    (u ? '\n\n' + tx_(L, 'bn.stoplink') + u : '\n\n' + tx_(L, 'bn.stopreply', rule));
   const btn = function (href, label) {
     return '<a href="' + esc_(href) + '" style="display:inline-block;padding:9px 18px;margin:0 8px 8px 0;border:2px solid #5B21D6;' +
       'border-radius:999px;color:#5B21D6;text-decoration:none;font-weight:bold">' + label + '</a>';
   };
   const html = '<div style="font:15px/1.6 Arial,sans-serif;color:#14162E">' +
     esc_(text).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>') +
-    (u ? '<p style="margin-top:28px">' + (pu ? btn(pu, 'Αλλαγή πακέτου') : '') + btn(u, 'Διακοπή συνδρομής') + '</p>'
-      : '<p style="margin-top:24px;color:#4A4C66">Για διακοπή της συνδρομής, απαντήστε σε αυτό το email ' + rule + '.</p>') + '</div>';
+    (u ? '<p style="margin-top:28px">' + (pu ? btn(pu, tx_(L, 'btn.plan')) : '') + btn(u, tx_(L, 'btn.stop')) + '</p>'
+      : '<p style="margin-top:24px;color:#4A4C66">' + tx_(L, 'bn.stopreply', rule) + '</p>') + '</div>';
   notify_(K, subject, text + tail, html);
 }
 
@@ -299,29 +299,30 @@ function cancelStateOf_(K) {
   return { state: 'active', K: K, st: st, after: stopAfterFor_(st, new Date()) };
 }
 
+// Γλώσσα μιας σελίδας με ?c=K: του πελάτη (ακόμα και με λάθος κλειδί: μόνο η γλώσσα, κανένα στοιχείο).
+function pageLang_(c) { const K = String(c || '').toUpperCase(); return /^[A-Z0-9]{2,12}$/.test(K) ? lang_(K) : 'el'; }
+
 function billingCancelPage_(q) {
-  const i = cancelInfo_(q.c, q.k);
+  const i = cancelInfo_(q.c, q.k), L = pageLang_(q.c), mail = tx_(L, 'page.mail'), stopT = tx_(L, 'stop.title');
   let body;
-  if (i.state === 'bad') body = '<p>Ο σύνδεσμος δεν ισχύει. Γράψτε μας στο <a href="mailto:okpublisher.gr@gmail.com">okpublisher.gr@gmail.com</a>.</p>';
-  else if (i.state === 'none') body = '<p>Δεν βρέθηκε ενεργή συνδρομή. Για οτιδήποτε, γράψτε μας στο <a href="mailto:okpublisher.gr@gmail.com">okpublisher.gr@gmail.com</a>.</p>';
-  else if (i.state === 'stopped') body = '<p>Η συνδρομή σας σταματά ήδη μετά ' + perForB_(i.st, i.after) + '. Δεν θα γίνει καμία άλλη χρέωση.</p>';
-  else body = '<p>Συνδρομή: <b>' + esc_(i.st.plan) + '</b> · €' + euros_(i.st.amount) + ' τον μήνα (με ΦΠΑ).</p>' +
-    '<p>Αν τη διακόψετε σήμερα, οι δημοσιεύσεις συνεχίζονται ως και ' + perForB_(i.st, i.after) + ' ' +
-    'και μετά δεν γίνεται καμία άλλη χρέωση.</p>' +
-    '<p><button id="b">Διακοπή συνδρομής</button></p><p id="m" class="fine">Αν αλλάξατε γνώμη, απλώς κλείστε αυτή τη σελίδα.</p>' +
-    '<script>document.getElementById("b").onclick=function(){var b=this;b.disabled=true;b.textContent="Μια στιγμή…";' +
+  if (i.state === 'bad') body = tx_(L, 'page.bad', mail);
+  else if (i.state === 'none') body = tx_(L, 'stop.none', mail);
+  else if (i.state === 'stopped') body = tx_(L, 'stop.already', perForB_(i.st, i.after, L));
+  else body = tx_(L, 'stop.active', planName_(i.st.plan, L), euros_(i.st.amount, L), perForB_(i.st, i.after, L)) +
+    '<p><button id="b">' + stopT + '</button></p><p id="m" class="fine">' + tx_(L, 'page.close') + '</p>' +
+    '<script>document.getElementById("b").onclick=function(){var b=this;b.disabled=true;b.textContent=' + JSON.stringify(tx_(L, 'page.wait')) + ';' +
     'google.script.run.withSuccessHandler(function(r){document.getElementById("c").innerHTML=r;})' +
-    '.withFailureHandler(function(){b.disabled=false;b.textContent="Διακοπή συνδρομής";document.getElementById("m").textContent=' +
-    '"Κάτι πήγε στραβά. Δοκιμάστε ξανά ή γράψτε μας στο okpublisher.gr@gmail.com.";})' +
+    '.withFailureHandler(function(){b.disabled=false;b.textContent=' + JSON.stringify(stopT) + ';document.getElementById("m").textContent=' +
+    JSON.stringify(tx_(L, 'page.fail')) + ';})' +
     '.billingStopWeb(' + JSON.stringify(String(q.c)) + ',' + JSON.stringify(String(q.k)) + ');};</script>';
-  const html = '<!doctype html><html lang="el"><head><meta charset="utf-8"><style>' +
+  const html = '<!doctype html><html lang="' + L + '"><head><meta charset="utf-8"><style>' +
     'body{margin:0;font:17px/1.6 Arial,sans-serif;color:#14162E;background:#F2ECFF}' +
     '.w{max-width:520px;margin:40px auto;background:#fff;border-radius:22px;padding:28px}' +
     'h1{font-size:24px;margin:0 0 12px;color:#5B21D6}.fine{color:#4A4C66;font-size:15px}' +
     'button{font:bold 17px Arial,sans-serif;background:#5B21D6;color:#fff;border:0;border-radius:999px;padding:14px 26px;cursor:pointer}' +
-    'button:disabled{opacity:.6}</style></head><body><div class="w"><h1>Διακοπή συνδρομής</h1><div id="c">' + body +
-    '</div><p class="fine">okpublisher · <a href="https://okpublisher.gr">okpublisher.gr</a></p></div></body></html>';
-  return HtmlService.createHtmlOutput(html).setTitle('Διακοπή συνδρομής · okpublisher')
+    'button:disabled{opacity:.6}</style></head><body><div class="w"><h1>' + stopT + '</h1><div id="c">' + body +
+    '</div>' + tx_(L, 'page.footer') + '</div></body></html>';
+  return HtmlService.createHtmlOutput(html).setTitle(stopT + ' · okpublisher')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
@@ -330,14 +331,13 @@ function billingStopWeb(c, k) {
   const lock = LockService.getUserLock();
   if (!lock.tryLock(20000)) throw new Error('busy');
   try {
-    const i = cancelInfo_(c, k);
-    if (i.state === 'bad' || i.state === 'none') return '<p>Δεν βρέθηκε ενεργή συνδρομή. Γράψτε μας στο okpublisher.gr@gmail.com.</p>';
-    if (i.state === 'stopped') return '<p>Η συνδρομή σας σταματά ήδη μετά ' + perForB_(i.st, i.after) + '. Δεν θα γίνει καμία άλλη χρέωση.</p>';
+    const i = cancelInfo_(c, k), L = pageLang_(c);
+    if (i.state === 'bad' || i.state === 'none') return tx_(L, 'stop.web.none');
+    if (i.state === 'stopped') return tx_(L, 'stop.already', perForB_(i.st, i.after, L));
     billingStop_(i.K, i.st, i.after, false, 'κουμπί');
     systemNotify_('Διακοπή συνδρομής: ' + i.K, 'Ο πελάτης ' + i.K + ' (' + i.st.plan + ') διέκοψε τη συνδρομή με το κουμπί. ' +
       'Τελευταία περίοδος: ' + perShort_(i.st, i.after) + '. Μετά: αφαίρεση πρόσβασης και διαγραφή δεδομένων σε 30 ημέρες (όροι Β.11).');
-    return '<p><b>Έγινε.</b> Η συνδρομή σας σταματά μετά ' + perForB_(i.st, i.after) + ': οι δημοσιεύσεις συνεχίζονται ' +
-      'ως και ' + esc_(perFor_(i.st, i.after)) + ' και δεν θα γίνει καμία άλλη χρέωση. Σας στείλαμε και email επιβεβαίωσης.</p><p>Ευχαριστούμε για τη συνεργασία!</p>';
+    return tx_(L, 'stop.done', perForB_(i.st, i.after, L), perFor_(i.st, i.after, L));
   } finally { lock.releaseLock(); }
 }
 
@@ -379,13 +379,12 @@ function planStateOf_(K) {
 function planChangeLine_(K, html) {
   const st = billState_(K), u = planUrl_(K);
   if (!u || !st || !st.tx || (st.stop_after && st.stop_after <= periodOf_(st, new Date()))) return '';
-  return html ? '<p style="color:#4A4C66">Θέλετε άλλο πακέτο; <a href="' + esc_(u) + '">Αλλαγή πακέτου</a> (ισχύει από ' + (billDay_(st) === 1 ? 'τον επόμενο μήνα' : 'την επόμενη περίοδο') + ').</p>'
-    : 'Θέλετε άλλο πακέτο; Αλλαγή πακέτου: ' + u;
+  return tx_(lang_(K), 'plan.line', u, billDay_(st) === 1, !!html);
 }
 
 // Σελίδα για πελάτες (ίδια εμφάνιση με τη «Διακοπή συνδρομής»).
-function billPage_(title, body) {
-  const html = '<!doctype html><html lang="el"><head><meta charset="utf-8"><style>' +
+function billPage_(title, body, L) {
+  const html = '<!doctype html><html lang="' + (L === 'en' ? 'en' : 'el') + '"><head><meta charset="utf-8"><style>' +
     'body{margin:0;font:17px/1.6 Arial,sans-serif;color:#14162E;background:#F2ECFF}' +
     '.w{max-width:520px;margin:40px auto;background:#fff;border-radius:22px;padding:28px}' +
     'h1{font-size:24px;margin:0 0 12px;color:#5B21D6}.fine{color:#4A4C66;font-size:15px}.note{background:#FFF6CC;border-radius:12px;padding:10px 14px}' +
@@ -393,38 +392,35 @@ function billPage_(title, body) {
     '.pl input{margin-top:6px;accent-color:#5B21D6}.pl i{color:#5B21D6}' +
     'button{font:bold 17px Arial,sans-serif;background:#5B21D6;color:#fff;border:0;border-radius:999px;padding:14px 26px;cursor:pointer}' +
     'button:disabled{opacity:.6}</style></head><body><div class="w"><h1>' + esc_(title) + '</h1><div id="c">' + body +
-    '</div><p class="fine">okpublisher · <a href="https://okpublisher.gr">okpublisher.gr</a></p></div></body></html>';
+    '</div>' + tx_(L, 'page.footer') + '</div></body></html>';
   return HtmlService.createHtmlOutput(html).setTitle(title + ' · okpublisher').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
 function billingPlanPage_(q) {
-  const i = planInfo_(q.c, q.k), mail = '<a href="mailto:okpublisher.gr@gmail.com">okpublisher.gr@gmail.com</a>';
+  const i = planInfo_(q.c, q.k), L = pageLang_(q.c), mail = tx_(L, 'page.mail'), ok = tx_(L, 'plan.btn');
   let body;
-  if (i.state === 'bad') body = '<p>Ο σύνδεσμος δεν ισχύει. Γράψτε μας στο ' + mail + '.</p>';
-  else if (i.state === 'none') body = '<p>Δεν βρέθηκε ενεργή συνδρομή. Για αλλαγή πακέτου, γράψτε μας στο ' + mail + '.</p>';
-  else if (i.state === 'unpaid') body = '<p>Υπάρχει πληρωμή σε εκκρεμότητα. Μόλις γίνει, θα μπορείτε να αλλάξετε πακέτο από εδώ. Ή γράψτε μας στο ' + mail + '.</p>';
-  else if (i.state === 'ends') body = '<p>Η συνδρομή σας σταματά μετά ' + perForB_(i.st, i.st.stop_after) + ', οπότε δεν αλλάζει πακέτο. ' +
-    'Αν θέλετε να συνεχίσουμε, γράψτε μας στο ' + mail + '.</p>';
+  if (i.state === 'bad') body = tx_(L, 'page.bad', mail);
+  else if (i.state === 'none') body = tx_(L, 'plan.none', mail);
+  else if (i.state === 'unpaid') body = tx_(L, 'plan.unpaid', mail);
+  else if (i.state === 'ends') body = tx_(L, 'plan.ends', perForB_(i.st, i.st.stop_after, L), mail);
   else {
     const cur = planOf_(i.st.plan), ch = i.st.change;
-    body = '<p>Τώρα: <b>' + esc_(i.st.plan) + '</b> · €' + euros_(i.st.amount) + ' τον μήνα (με ΦΠΑ).</p>' +
-      (ch ? '<p class="note">Έχετε ήδη ζητήσει <b>' + esc_(ch.plan) + '</b> από ' + esc_(perFor_(i.st, ch.from)) + '. Μπορείτε να διαλέξετε άλλο ή να μείνετε στο τρέχον.</p>' : '') +
+    body = tx_(L, 'plan.now', planName_(i.st.plan, L), euros_(i.st.amount, L)) +
+      (ch ? tx_(L, 'plan.asked', planName_(ch.plan, L), perFor_(i.st, ch.from, L)) : '') +
       BILL_.PLANS.map(function (p) {
         const on = ch ? p.name === ch.plan : !!(cur && p.name === cur.name);
-        return '<label class="pl"><input type="radio" name="p" value="' + esc_(p.name) + '"' + (on ? ' checked' : '') + '><span><b>' + esc_(p.name) +
-          '</b> · €' + p.net + ' + ΦΠΑ τον μήνα' + (cur && p.name === cur.name ? ' <i>(τρέχον)</i>' : '') + '<br>' + p.week + ' posts και ' + p.week +
-          ' stories την εβδομάδα</span></label>';
+        return '<label class="pl"><input type="radio" name="p" value="' + esc_(p.name) + '"' + (on ? ' checked' : '') + '><span>' +
+          tx_(L, 'plan.opt', planName_(p.name, L), p.net, !!(cur && p.name === cur.name), p.week) + '</span></label>';
       }).join('') +
-      '<p>Η αλλαγή ισχύει από ' + perForB_(i.st, i.from) + ': το πρόγραμμα και η χρέωσή ' + (billDay_(i.st) === 1 ? 'του (την 1η)' : 'της') + ' βγαίνουν με το νέο πακέτο. ' +
-      'Ως τότε όλα μένουν ως έχουν. Χωρίς αναλογικές χρεώσεις ή επιστροφές.</p>' +
-      '<p><button id="b">Επιβεβαίωση</button></p><p id="m" class="fine">Αν αλλάξατε γνώμη, απλώς κλείστε αυτή τη σελίδα.</p>' +
+      tx_(L, 'plan.applies', perForB_(i.st, i.from, L), billDay_(i.st) === 1) +
+      '<p><button id="b">' + ok + '</button></p><p id="m" class="fine">' + tx_(L, 'page.close') + '</p>' +
       '<script>document.getElementById("b").onclick=function(){var b=this,c=document.querySelector("input[name=p]:checked");if(!c)return;' +
-      'b.disabled=true;b.textContent="Μια στιγμή…";google.script.run.withSuccessHandler(function(r){document.getElementById("c").innerHTML=r;})' +
-      '.withFailureHandler(function(){b.disabled=false;b.textContent="Επιβεβαίωση";document.getElementById("m").textContent=' +
-      '"Κάτι πήγε στραβά. Δοκιμάστε ξανά ή γράψτε μας στο okpublisher.gr@gmail.com.";})' +
+      'b.disabled=true;b.textContent=' + JSON.stringify(tx_(L, 'page.wait')) + ';google.script.run.withSuccessHandler(function(r){document.getElementById("c").innerHTML=r;})' +
+      '.withFailureHandler(function(){b.disabled=false;b.textContent=' + JSON.stringify(ok) + ';document.getElementById("m").textContent=' +
+      JSON.stringify(tx_(L, 'page.fail')) + ';})' +
       '.billingPlanWeb(' + JSON.stringify(i.K) + ',' + JSON.stringify(String(q.k)) + ',c.value);};</script>';
   }
-  return billPage_('Αλλαγή πακέτου', body);
+  return billPage_(tx_(L, 'plan.title'), body, L);
 }
 
 // Αλλαγή πακέτου σε ενεργή συνδρομή (σελίδα πελάτη ή διαχειριστικό): 'set' (προγραμματίστηκε από τον from), 'cancelled'
@@ -438,8 +434,8 @@ function planChangeSet_(K, st, p, from, by) {
     billSave_(K, st);
     billLog_(K, old.from, 0, 'αλλαγή πακέτου: ακύρωση', 'μένει ' + st.plan + ' (' + by + ')', '');
     const repo = planChangeRepo_(K, { plan: st.plan, previous: st.plan, from: old.from, status: 'cancelled', cancelled: old.plan });
-    billNotify_(K, 'Μένετε στο πακέτο ' + st.plan, 'Ακυρώσαμε την αλλαγή σε ' + old.plan + '. Το πακέτο σας μένει ' + st.plan +
-      ' (€' + euros_(st.amount) + ' τον μήνα με ΦΠΑ).');
+    const L0 = lang_(K);
+    billNotify_(K, tx_(L0, 'plan.stay.subj', planName_(st.plan, L0)), tx_(L0, 'plan.stay.body', planName_(old.plan, L0), planName_(st.plan, L0), euros_(st.amount, L0)));
     systemNotify_('Αλλαγή πακέτου: ' + K + ' (ακυρώθηκε)', 'Ακυρώθηκε (' + by + ') η αλλαγή του ' + K + ' σε ' + old.plan + ' από ' +
       perFor_(st, old.from) + '. Μένει ' + st.plan + '.' + repo);
     return 'cancelled';
@@ -448,10 +444,9 @@ function planChangeSet_(K, st, p, from, by) {
   billSave_(K, st);
   billLog_(K, from, st.change.amount, 'αλλαγή πακέτου', st.plan + ' → ' + p.name + ' από ' + monthLabel_(from) + ' (' + by + ')', '');
   const repo = planChangeRepo_(K, { plan: p.name, previous: st.plan, from: from, week: p.week, status: 'scheduled' });
-  billNotify_(K, 'Αλλαγή πακέτου σε ' + p.name + ' από ' + perFor_(st, from),
-    'Από ' + perFor_(st, from) + ' το πακέτο σας γίνεται ' + p.name + ' (' + p.week + ' posts και ' + p.week +
-    ' stories την εβδομάδα), €' + euros_(st.change.amount) + ' τον μήνα με ΦΠΑ, με αυτόματη χρέωση ' + chargeDayText_(st) + '. ' +
-    'Ως τότε όλα μένουν ως έχουν (' + st.plan + ').');
+  const L = lang_(K);
+  billNotify_(K, tx_(L, 'plan.set.subj', planName_(p.name, L), perFor_(st, from, L)),
+    tx_(L, 'plan.set.body', perFor_(st, from, L), planName_(p.name, L), p.week, euros_(st.change.amount, L), chargeDayText_(st, L), planName_(st.plan, L)));
   systemNotify_('Αλλαγή πακέτου: ' + K, 'Αλλαγή πακέτου του ' + K + ' (' + by + '): ' + st.plan + ' → ' + p.name + ' από ' + perFor_(st, from) +
     '. Η χρέωση αλλάζει μόνη της. Στην παραγωγή εκείνης της περιόδου: config.json (package, ημέρες posts/stories).' + repo);
   return 'set';
@@ -462,14 +457,13 @@ function billingPlanWeb(c, k, plan) {
   const lock = LockService.getUserLock();
   if (!lock.tryLock(20000)) throw new Error('busy');
   try {
-    const i = planInfo_(c, k), p = planOf_(plan);
-    if (i.state !== 'active') return '<p>Δεν γίνεται αλλαγή πακέτου από εδώ. Γράψτε μας στο okpublisher.gr@gmail.com.</p>';
+    const i = planInfo_(c, k), p = planOf_(plan), L = pageLang_(c);
+    if (i.state !== 'active') return tx_(L, 'plan.web.no');
     if (!p) throw new Error('Άγνωστο πακέτο');
     const r = planChangeSet_(i.K, i.st, p, i.from, 'από τον πελάτη');
-    if (r === 'same') return '<p>Αυτό είναι ήδη το πακέτο σας: δεν αλλάζει τίποτα.</p>';
-    if (r === 'cancelled') return '<p><b>Έγινε.</b> Μένετε στο <b>' + esc_(i.st.plan) + '</b>. Σας στείλαμε email επιβεβαίωσης.</p>';
-    return '<p><b>Έγινε.</b> Από ' + perForB_(i.st, i.from) + ' το πακέτο σας γίνεται <b>' + esc_(p.name) + '</b> (€' +
-      euros_(i.st.change.amount) + ' τον μήνα με ΦΠΑ). Σας στείλαμε email επιβεβαίωσης.</p>';
+    if (r === 'same') return tx_(L, 'plan.web.same');
+    if (r === 'cancelled') return tx_(L, 'plan.web.cancelled', planName_(i.st.plan, L));
+    return tx_(L, 'plan.web.set', perForB_(i.st, i.from, L), planName_(p.name, L), euros_(i.st.change.amount, L));
   } finally { lock.releaseLock(); }
 }
 
@@ -579,23 +573,23 @@ function billingCancelUnpaid_(K, by) {
   P_().deleteProperty('BILLING_PAUSED_' + K);
   if (cancelled.length) {
     billLog_(K, cancelled.join(', '), 0, 'σύνδεσμος ακυρώθηκε', 'πέρασε σε «Δωρεάν» (' + by + ')', '');
-    notify_(K, 'Ο σύνδεσμος πληρωμής ακυρώθηκε', 'Ο σύνδεσμος πληρωμής για ' + cancelled.map(function (x) { return perFor_(st, x); }).join(', ') +
-      ' δεν χρειάζεται πια: δεν χρειάζεται να κάνετε τίποτα και δεν θα γίνει καμία χρέωση. Οι δημοσιεύσεις σας συνεχίζονται κανονικά.');
+    const L = lang_(K);
+    notify_(K, tx_(L, 'unpaid.cancel.subj'), tx_(L, 'unpaid.cancel.body', cancelled.map(function (x) { return perFor_(st, x, L); }).join(', ')));
   }
   return cancelled;
 }
 
 function nextYm_(ym) { const p = String(ym).split('-').map(Number); return p[1] === 12 ? (p[0] + 1) + '-01' : p[0] + '-' + ('0' + (p[1] + 1)).slice(-2); }
 // «Η επόμενη χρέωση…» μόνο αν θα υπάρξει (όχι μετά από λύση).
-function nextChargeText_(st, m) {
+function nextChargeText_(st, m, L) {
   const n = nextYm_(m);
-  return st.stop_after && n > st.stop_after ? '' : 'Η επόμενη χρέωση, για ' + perFor_(st, n) + ', γίνεται αυτόματα ' +
-    (billDay_(st) === 1 ? 'την 1η του μήνα' : 'στις ' + dm_(perStart_(st, n), true)) + '. ';
+  return st.stop_after && n > st.stop_after ? '' : tx_(L, 'next.charge', perFor_(st, n, L), billDay_(st) === 1, dm_(perStart_(st, n), true));
 }
-function chargeDayText_(st) { return billDay_(st) === 1 ? 'την 1η του μήνα' : 'στις ' + billDay_(st) + ' κάθε μήνα'; }
-function monthNom_(ym) { const p = String(ym).split('-'); return BILL_.MONTHS_NOM[Number(p[1]) - 1] + ' ' + p[0]; }   // «Ο Ιανουάριος 2027 …»
-function monthLabel_(ym) { const p = String(ym).split('-'); return BILL_.MONTHS[Number(p[1]) - 1] + ' ' + p[0]; }
-function euros_(cents) { return (cents / 100).toFixed(2).replace('.', ','); }
+function chargeDayText_(st, L) { return tx_(L, 'charge.day', billDay_(st) === 1, billDay_(st)); }
+function monthNom_(ym, L) { const p = String(ym).split('-'); return tx_(L, 'month.nom', Number(p[1]) - 1, p[0]); }   // «Ο Ιανουάριος 2027 …»
+function monthLabel_(ym, L) { const p = String(ym).split('-'); return tx_(L, 'month.label', Number(p[1]) - 1, p[0]); }
+// Ποσό: «186,00» (στα αγγλικά «186.00»).
+function euros_(cents, L) { const t = (cents / 100).toFixed(2); return L === 'en' ? t : t.replace('.', ','); }
 // CLIENTS + TEST_CLIENTS (ο TST δεν δημοσιεύει ποτέ: χρήσιμος για δοκιμή πληρωμών στη demo της Viva).
 function billingClients_() {
   return approvalClients_().filter(function (K) { return !!billState_(K); }).concat(agencyKeys_());
@@ -637,7 +631,8 @@ function markPaid_(K, st, m, tx) {
   rec.pay = newPayId_(); rec.plan = st.plan; rec.amount = st.amount;
   billCode_(K, st);
   billSave_(K, st);
-  return 'Κωδικός πληρωμής: ' + rec.pay + (st.code ? ' · Πελάτης: ' + st.code : '') + ' · Πακέτο: ' + st.plan + ' · ' + perNom_(st, m) + '.';
+  const L = lang_(K);
+  return tx_(L, 'paid.line', rec.pay, st.code, planName_(st.plan, L), perNom_(st, m, L));
 }
 
 // Νέος σύνδεσμος αν δεν υπάρχει ή αν ο τελευταίος είναι παλιός (λήγει). Επιστρέφει τον σύνδεσμο.
@@ -650,7 +645,7 @@ function freshLink_(K, st, month) {
     rec.order_at = new Date().toISOString();
     billLog_(K, month, st.amount, 'σύνδεσμος πληρωμής', 'νέα παραγγελία', rec.order);
   }
-  return vivaLink_(rec.order);
+  return vivaLink_(rec.order, lang_(K));
 }
 
 // ---------------------------------------------------------------- «Συνεχίζουμε;» μετά τη δωρεάν εβδομάδα (από 26/11/2026)
@@ -703,11 +698,11 @@ function offerLinks_(K, st) {
     const age = rec.order_at ? (Date.now() - new Date(rec.order_at).getTime()) / 86400000 : 999;
     if (!rec.order || age > BILL_.LINK_REFRESH_DAYS || rec.amount !== st.amount) {
       if (rec.order) (rec.old_orders = rec.old_orders || []).push(rec.order);
-      rec.order = vivaCreateOrder_(K, { plan: st.plan, amount: st.amount }, 'start', 'πρώτος μήνας');
+      rec.order = vivaCreateOrder_(K, { plan: st.plan, amount: st.amount }, 'start', tx_(lang_(K), 'first.month'));
       rec.order_at = new Date().toISOString();
       rec.amount = st.amount;
     }
-    out.Agency = vivaLink_(rec.order);
+    out.Agency = vivaLink_(rec.order, lang_(K));
     return out;
   }
   BILL_.PLANS.filter(function (p) { return (st.offer.plans || BILL_.PLANS.map(function (x) { return x.name; })).indexOf(p.name) >= 0; }).forEach(function (p) {
@@ -715,48 +710,31 @@ function offerLinks_(K, st) {
     const age = rec.order_at ? (Date.now() - new Date(rec.order_at).getTime()) / 86400000 : 999;
     if (!rec.order || age > BILL_.LINK_REFRESH_DAYS) {
       if (rec.order) (rec.old_orders = rec.old_orders || []).push(rec.order);
-      rec.order = vivaCreateOrder_(K, { plan: p.name, amount: planCents_(p) }, 'start', 'πρώτος μήνας');
+      rec.order = vivaCreateOrder_(K, { plan: p.name, amount: planCents_(p) }, 'start', tx_(lang_(K), 'first.month'));
       rec.order_at = new Date().toISOString();
     }
-    out[p.name] = vivaLink_(rec.order);
+    out[p.name] = vivaLink_(rec.order, lang_(K));
   });
   return out;
 }
 
 function offerEmail_(K, st, kind, links) {
   if (st.agency) { agencyOfferEmail_(K, st, kind, links); return; }
-  const until = dm_(addDays_(st.offer.trial_start, OFFER_.LAST_DAY - 1));
-  const T = {
-    d5: ['Πώς σας φάνηκε η δωρεάν εβδομάδα; Συνεχίζουμε;', 'Ελπίζουμε να σας αρέσουν οι δημοσιεύσεις της δωρεάν εβδομάδας!\n\n' +
-      'Αν θέλετε να συνεχίσουμε, διαλέξτε πακέτο και πληρώστε με κάρτα: ξεκινάμε αμέσως. Ετοιμάζουμε το πρόγραμμα των επόμενων 30 ημερών ' +
-      'και σας το στέλνουμε για ΟΚ μέσα σε 1–2 μέρες.'],
-    d6: ['Συνεχίζουμε;', 'Μια μικρή υπενθύμιση: αν θέλετε να συνεχίσουμε μετά τη δωρεάν εβδομάδα, διαλέξτε πακέτο και πληρώστε με κάρτα. Ξεκινάμε αμέσως.'],
-    d7: ['Σήμερα τελειώνει η δωρεάν εβδομάδα', 'Σήμερα είναι η τελευταία μέρα της δωρεάν εβδομάδας. Αν θέλετε να συνεχίσουμε, διαλέξτε πακέτο ' +
-      'και πληρώστε με κάρτα (οι σύνδεσμοι ισχύουν ως τις ' + until + '). Ξεκινάμε αμέσως.'],
-    d10: ['Τελευταία υπενθύμιση: συνεχίζουμε;', 'Οι σύνδεσμοι για να συνεχίσουμε ισχύουν ως τις ' + until + '. Μόλις πληρώσετε, ξεκινάμε αμέσως.'],
-    c1: ['Πληρωμή συνδρομής: ξεκινάμε μόλις πληρώσετε', 'Για να ξεκινήσει η συνδρομή σας, πληρώστε με κάρτα με τον σύνδεσμο παρακάτω. ' +
-      'Μόλις γίνει η πληρωμή, ετοιμάζουμε το πρόγραμμα των επόμενων 30 ημερών και σας το στέλνουμε για ΟΚ μέσα σε 1–2 μέρες. ' +
-      'Ο σύνδεσμος ισχύει ως τις ' + until + '.'],
-    c4: ['Υπενθύμιση πληρωμής', 'Μια μικρή υπενθύμιση: η συνδρομή σας ξεκινά μόλις πληρώσετε με τον σύνδεσμο παρακάτω (ισχύει ως τις ' + until + ').'],
-    c8: ['Τελευταία υπενθύμιση πληρωμής', 'Ο σύνδεσμος πληρωμής ισχύει ως τις ' + until + '. Μόλις πληρώσετε, ξεκινάμε αμέσως.'],
-  }[kind];
-  const charge = st.offer.kind === 'charge';
+  const until = dm_(addDays_(st.offer.trial_start, OFFER_.LAST_DAY - 1)), L = lang_(K);
+  const T = tx_(L, 'offer', kind, until);
+  const charge = st.offer.kind === 'charge', mv = tx_(L, 'month.vat');
   const pl = BILL_.PLANS.map(function (p) {
-    return p.name + ' · €' + euros_(planCents_(p)) + ' τον μήνα με ΦΠΑ (' + p.week + ' posts + ' + p.week + ' stories την εβδομάδα)' +
-      (p.name === st.offer.chosen && !charge ? ' · αυτό που διαλέξατε' : '') + ': ' + links[p.name];
+    return planName_(p.name, L) + ' · €' + euros_(planCents_(p), L) + mv + ' (' + tx_(L, 'per.week', p.week) + ')' +
+      (p.name === st.offer.chosen && !charge ? tx_(L, 'chosen') : '') + ': ' + links[p.name];
   }).filter(function (x, i) { return !!links[BILL_.PLANS[i].name]; });
-  const rest = 'Η χρέωση γίνεται μετά αυτόματα κάθε μήνα, την ίδια μέρα με την πρώτη πληρωμή. Τα στοιχεία της κάρτας τα κρατά η Viva, όχι εμείς. ' +
-    'Η συνδρομή σταματά όποτε θέλετε, με ένα κουμπί σε κάθε email πληρωμής.\n\n' + (charge
-      ? 'Θέλετε άλλο πακέτο ή έχετε απορία; Απαντήστε σε αυτό το email.'
-      : 'Αν δεν συνεχίσουμε, δεν χρειάζεται να κάνετε τίποτα: μετά τις ' + until + ' αφαιρούμε την πρόσβασή μας και σβήνουμε τα στοιχεία σας ' +
-        'μέσα σε 30 ημέρες. Ό,τι δημοσιεύτηκε μένει στη σελίδα σας. Για οτιδήποτε, απαντήστε σε αυτό το email.');
+  const rest = tx_(L, 'offer.rest', charge, until);
   const btn = function (p) {
     const on = p.name === st.offer.chosen;
     if (!links[p.name]) return '';
     return '<a href="' + esc_(links[p.name]) + '" style="display:block;max-width:420px;padding:12px 18px;margin:0 0 10px;border:2px solid #5B21D6;' +
-      'border-radius:16px;text-decoration:none;color:' + (on ? '#fff' : '#5B21D6') + ';background:' + (on ? '#5B21D6' : '#fff') + '"><b>' + esc_(p.name) +
-      '</b> · €' + euros_(planCents_(p)) + ' τον μήνα με ΦΠΑ<br><span style="font-size:14px">' + p.week + ' posts + ' + p.week + ' stories την εβδομάδα' +
-      (on && !charge ? ' · αυτό που διαλέξατε' : '') + '</span></a>';
+      'border-radius:16px;text-decoration:none;color:' + (on ? '#fff' : '#5B21D6') + ';background:' + (on ? '#5B21D6' : '#fff') + '"><b>' + esc_(planName_(p.name, L)) +
+      '</b> · €' + euros_(planCents_(p), L) + mv + '<br><span style="font-size:14px">' + tx_(L, 'per.week', p.week) +
+      (on && !charge ? tx_(L, 'chosen') : '') + '</span></a>';
   };
   const html = '<div style="font:15px/1.6 Arial,sans-serif;color:#14162E"><p>' + esc_(T[1]).replace(/\n/g, '<br>') + '</p>' +
     BILL_.PLANS.map(btn).join('') + '<p style="color:#4A4C66">' + esc_(rest).replace(/\n/g, '<br>') + '</p></div>';
@@ -793,16 +771,13 @@ function offerClient_(K, st, now) {
     const who = (st.code ? st.code + ' · ' : '') + clientName_(K) + ' (' + K + ')';
     if (o.kind === 'charge') {
       billLog_(K, '', 0, 'σύνδεσμος πληρωμής: έκλεισε', 'δεν πληρώθηκε έως τη ' + OFFER_.LAST_DAY + 'η μέρα', '');
-      notify_(K, 'Ο σύνδεσμος πληρωμής έληξε', 'Ο σύνδεσμος πληρωμής της συνδρομής σας έληξε χωρίς πληρωμή, οπότε η συνδρομή δεν ξεκίνησε και δεν χρωστάτε τίποτα. ' +
-        'Αν θέλετε να ξεκινήσουμε, απαντήστε σε αυτό το email και σας στέλνουμε νέο σύνδεσμο.');
+      notify_(K, tx_(lang_(K), 'offer.expired.subj'), tx_(lang_(K), 'offer.expired.body'));
       systemNotify_('Δεν πλήρωσε τη «Χρέωση»: ' + K, 'Ο ' + who + ' δεν πλήρωσε ως τη ' + OFFER_.LAST_DAY + 'η μέρα (' + o.chosen + '). Πήρε email ότι ο σύνδεσμος έληξε. ' +
         'Αν ήταν δωρεάν, μένει όπως ήταν. Νέα «Χρέωση» από το διαχειριστικό όποτε θέλεις.');
       return;
     }
     billLog_(K, '', 0, 'δωρεάν εβδομάδα: έκλεισε', 'δεν πληρώθηκε έως τη ' + OFFER_.LAST_DAY + 'η μέρα', '');
-    notify_(K, 'Ευχαριστούμε που δοκιμάσατε το okpublisher', 'Ευχαριστούμε που δοκιμάσατε το okpublisher! Κλείσαμε τους συνδέσμους πληρωμής ' +
-      'και δεν χρωστάτε τίποτα. Αφαιρούμε την πρόσβασή μας και σβήνουμε τα στοιχεία σας μέσα σε 30 ημέρες· ό,τι δημοσιεύτηκε μένει στη σελίδα σας.\n\n' +
-      'Αν θέλετε να συνεχίσουμε κάποια στιγμή, απλώς απαντήστε σε αυτό το email.');
+    notify_(K, tx_(lang_(K), 'offer.thanks.subj'), tx_(lang_(K), 'offer.thanks.body'));
     systemNotify_('Δεν συνέχισε μετά τη δωρεάν εβδομάδα: ' + K, 'Ο ' + who + ' δεν πλήρωσε ως τη ' +
       OFFER_.LAST_DAY + 'η μέρα. Πήρε email ευχαριστίας. Επόμενα (όροι Α.4/Α.8): αφαίρεση πρόσβασης (σελίδα, Instagram, Drive), «active»: false στο config, ' +
       'διαγραφή δεδομένων σε 30 ημέρες.');
@@ -829,10 +804,8 @@ function offerPaid_(K, st, planName, order, paid, now) {
   const payLine = markPaid_(K, st, m, paid.tx);
   const trial = st.trial.kind !== 'charge';
   billLog_(K, m, st.amount, trial ? 'πληρωμή μετά τη δωρεάν εβδομάδα' : 'πρώτη πληρωμή (σύνδεσμος)', 'πληρώθηκε · μέρα χρέωσης ' + billDay_(st), paid.tx, st.months[m].pay);
-  const cfg = offerRepo_(K, st);
-  billNotify_(K, 'Ξεκινάμε! Λάβαμε την πληρωμή', 'Ευχαριστούμε! Λάβαμε την πληρωμή (' + st.plan + ', €' + euros_(st.amount) + ' με ΦΠΑ) και ξεκινάμε. ' +
-    'Ετοιμάζουμε τώρα το πρόγραμμα της πρώτης περιόδου (' + perRange_(st, m) + ') και σας το στέλνουμε για ΟΚ μέσα σε 1–2 μέρες. ' +
-    nextChargeText_(st, m) + '\n\n' + payLine);
+  const cfg = offerRepo_(K, st), L = lang_(K);
+  billNotify_(K, tx_(L, 'start.subj'), tx_(L, 'start.body', planName_(st.plan, L), euros_(st.amount, L), perRange_(st, m), nextChargeText_(st, m, L), payLine));
   try { referralAward_(K, st); } catch (e) { console.log('σύσταση ' + K + ': ' + e.message); }
   systemNotify_((trial ? 'Πλήρωσε μετά τη δωρεάν εβδομάδα: ' : 'Πλήρωσε: ') + K, (st.code ? st.code + ' · ' : '') + clientName_(K) + ' (' + K + '): ' + st.plan + ', περίοδος ' +
     perRange_(st, m) + ', χρέωση ' + chargeDayText_(st) + '. Η παραγωγή της 1ης περιόδου ξεκινά στον επόμενο κύκλο (RUNBOOK §2).' + cfg);
@@ -882,26 +855,15 @@ function billingRequest_(K, req, res) {
     const link = freshLink_(K, st, req.start);   // αν η Viva αρνηθεί, δεν αποθηκεύεται τίποτα
     billSave_(K, st);
     P_().deleteProperty('BILLING_PAUSED_' + K);  // οι απλήρωτοι μήνες της παλιάς κατάστασης δεν μετράνε πια
-    const plan = 'Πακέτο: ' + st.plan + ' · €' + euros_(amount) + ' τον μήνα (με ΦΠΑ).\n' +
-      'Πληρωμή με κάρτα, με ασφάλεια μέσω Viva: ' + link + '\n\n';
-    const card = 'Τα στοιχεία της κάρτας τα κρατά η Viva, όχι εμείς. ';
+    const L = lang_(K);
+    const plan = tx_(L, 'req.plan', planName_(st.plan, L), euros_(amount, L), link);
+    const card = tx_(L, 'req.card'), per = perFor_(st, req.start, L), next = nextChargeText_(st, req.start, L), rule = stopRule_(st, L);
     if (req.trial) {
-      notify_(K, 'Πώς σας φάνηκε η δωρεάν εβδομάδα; Συνεχίζουμε;',
-        'Ελπίζουμε να σας άρεσαν οι δημοσιεύσεις της δωρεάν εβδομάδας!\n\n' +
-        'Αν θέλετε να συνεχίσουμε, πληρώνετε ' + perFor_(st, req.start) + ' και ξεκινάμε την 1η του μήνα.\n\n' + plan +
-        nextChargeText_(st, req.start) + card + 'Η συνδρομή σταματά όποτε θέλετε, με ένα email ' + stopRule_(st) + '.\n\n' +
-        'Θέλετε άλλο πακέτο; Απαντήστε σε αυτό το email. Αν δεν συνεχίσουμε, δεν χρειάζεται να κάνετε τίποτα: ' +
-        'αφαιρούμε την πρόσβασή μας και σβήνουμε τα στοιχεία σας μέσα σε 30 ημέρες.');
+      notify_(K, tx_(L, 'req.trial.subj'), tx_(L, 'req.trial.body', per, plan, next, card, rule));
     } else if (free) {
-      notify_(K, 'Καλώς ήρθατε: πληρωμή για ' + perFor_(st, req.start),
-        'Καλώς ήρθατε στο okpublisher!\n\n' +
-        'Ο ' + monthNom_(free) + ' είναι δώρο μας. Για να ξεκινήσει, πληρώνετε τώρα ' + perFor_(st, req.start) + ' (όροι, Α.4).\n\n' + plan +
-        'Μόλις γίνει η πληρωμή, ξεκινάμε να ετοιμάζουμε ' + perFor_(st, free) + '. ' + nextChargeText_(st, req.start) + card +
-        'Μετά ' + perFor_(st, req.start) + ' η συνδρομή σταματά όποτε θέλετε, με ένα email ' + stopRule_(st) + '.');
+      notify_(K, tx_(L, 'req.free.subj', per), tx_(L, 'req.free.body', monthNom_(free, L), per, plan, perFor_(st, free, L), next, card, rule));
     } else {
-      billNotify_(K, 'Πληρωμή συνδρομής για ' + perFor_(st, req.start),
-        'Ευχαριστούμε που συνεχίζουμε μαζί!\n\n' + plan + nextChargeText_(st, req.start) + card +
-        'Η συνδρομή σταματά όποτε θέλετε, με ένα email ' + stopRule_(st) + '.');
+      billNotify_(K, tx_(L, 'pay.subj', per), tx_(L, 'req.pay.body', plan, next, card, rule));
     }
     res.order_code = st.months[req.start].order;
     res.link = link;
@@ -1006,17 +968,18 @@ function billingClient_(K, now) {
       if (billPaused_(K) && !months.some(function (x) { return x !== m && st.months[x].st === 'pending'; })) {
         P_().deleteProperty('BILLING_PAUSED_' + K);
         billLog_(K, m, 0, 'επανεκκίνηση', 'οι δημοσιεύσεις συνεχίζονται', '');
-        billNotify_(K, 'Η πληρωμή έγινε: οι δημοσιεύσεις συνεχίζονται', 'Λάβαμε την πληρωμή για ' + perFor_(st, m) + ' (€' + euros_(st.amount) + ' με ΦΠΑ). Οι δημοσιεύσεις σας συνεχίζονται κανονικά. Ευχαριστούμε!\n\n' + payLine);
+        const L1 = lang_(K);
+        billNotify_(K, tx_(L1, 'paid.resume.subj'), tx_(L1, 'paid.resume.body', perFor_(st, m, L1), euros_(st.amount, L1), payLine));
       } else {
-        billNotify_(K, 'Λάβαμε την πληρωμή για ' + perFor_(st, m), 'Λάβαμε την πληρωμή της συνδρομής σας για ' + perFor_(st, m) + ' (' + st.plan + ', €' + euros_(st.amount) + ' με ΦΠΑ). ' +
-          (st.free_month && m === st.start ? 'Ο ' + monthNom_(st.free_month) + ' είναι δώρο μας: ξεκινάμε να τον ετοιμάζουμε. ' : '') +
-          nextChargeText_(st, m) + 'Ευχαριστούμε!\n\n' + payLine);
+        const L1 = lang_(K);
+        billNotify_(K, tx_(L1, 'paid.subj', perFor_(st, m, L1)), tx_(L1, 'paid.body', perFor_(st, m, L1), planName_(st.plan, L1), euros_(st.amount, L1),
+          st.free_month && m === st.start ? monthNom_(st.free_month, L1) : '', nextChargeText_(st, m, L1), payLine));
       }
       return;
     }
   });
 
-  const hour = Number(athens_(now, 'HH'));
+  const hour = Number(athens_(now, 'HH')), L = lang_(K);
   if (hour < BILL_.ACT_HOUR) return;
   const m = periodOf_(st, now), day = periodDay_(st, now, m);   // day: πόσο μέσα στην περίοδο (1 = η μέρα χρέωσης)
   if (m < st.start || (st.stop_after && m > st.stop_after)) return;
@@ -1035,7 +998,7 @@ function billingClient_(K, now) {
       if (c.ok) {
         const payLine = markPaid_(K, st, m, c.tx);
         billLog_(K, m, st.amount, 'αυτόματη χρέωση', 'πληρώθηκε', c.tx, rec.pay);
-        billNotify_(K, 'Χρεώθηκε η συνδρομή για ' + perFor_(st, m), 'Η συνδρομή σας για ' + perFor_(st, m) + ' (' + st.plan + ', €' + euros_(st.amount) + ' με ΦΠΑ) χρεώθηκε στην κάρτα σας. Ευχαριστούμε!\n\n' + payLine);
+        billNotify_(K, tx_(L, 'charged.subj', perFor_(st, m, L)), tx_(L, 'charged.body', perFor_(st, m, L), planName_(st.plan, L), euros_(st.amount, L), payLine));
         return;
       }
       rec.st = 'pending'; rec.charge_error = c.error;
@@ -1043,16 +1006,13 @@ function billingClient_(K, now) {
       billLog_(K, m, st.amount, 'αυτόματη χρέωση', 'δεν πέρασε: ' + c.error, '');
       const link = freshLink_(K, st, m);
       billSave_(K, st);
-      billNotify_(K, 'Η χρέωση για ' + perFor_(st, m) + ' δεν πέρασε',
-        'Η αυτόματη χρέωση της συνδρομής σας για ' + perFor_(st, m) + ' (€' + euros_(st.amount) + ' με ΦΠΑ) δεν έγινε δεκτή από την κάρτα.\n\n' +
-        'Μπορείτε να πληρώσετε εδώ, και με άλλη κάρτα: ' + link + '\n\n' +
-        'Αν η πληρωμή δεν γίνει ' + perBy_(st, m, BILL_.PAUSE_DAY - 1) + ', οι δημοσιεύσεις σταματούν προσωρινά μέχρι να γίνει.');
+      billNotify_(K, tx_(L, 'chfail.subj', perFor_(st, m, L)), tx_(L, 'chfail.body', perFor_(st, m, L), euros_(st.amount, L), link, perBy_(st, m, BILL_.PAUSE_DAY - 1, L)));
       return;
     }
     st.months[m] = rec = { st: 'pending' };
     const link0 = freshLink_(K, st, m);
     billSave_(K, st);
-    billNotify_(K, 'Πληρωμή συνδρομής για ' + perFor_(st, m), 'Η συνδρομή σας για ' + perFor_(st, m) + ' (' + st.plan + ', €' + euros_(st.amount) + ' με ΦΠΑ). Πληρωμή με κάρτα μέσω Viva: ' + link0);
+    billNotify_(K, tx_(L, 'pay.subj', perFor_(st, m, L)), tx_(L, 'link.body', perFor_(st, m, L), planName_(st.plan, L), euros_(st.amount, L), link0));
     return;
   }
   if (rec.st === 'charging') throw new Error('Η χρέωση του ' + m + ' είχε ξεκινήσει και δεν ολοκληρώθηκε. Δεν ξαναδοκιμάζεται: έλεγξε τη Viva και διόρθωσε το BILLING_' + K + '.');
@@ -1065,9 +1025,7 @@ function billingClient_(K, now) {
     const link = freshLink_(K, st, m);
     billSave_(K, st);
     billLog_(K, m, st.amount, 'παύση', 'απλήρωτη συνδρομή', '');
-    billNotify_(K, 'Οι δημοσιεύσεις σταμάτησαν προσωρινά',
-      'Η συνδρομή σας για ' + perFor_(st, m) + ' (€' + euros_(st.amount) + ' με ΦΠΑ) δεν έχει πληρωθεί, γι\' αυτό οι δημοσιεύσεις σταμάτησαν προσωρινά.\n\n' +
-      'Μόλις γίνει η πληρωμή, ξαναρχίζουν αυτόματα: ' + link);
+    billNotify_(K, tx_(L, 'pause.subj'), tx_(L, 'pause.body', perFor_(st, m, L), euros_(st.amount, L), link));
     return;
   }
   if (day >= BILL_.REMIND_DAY && day < BILL_.PAUSE_DAY && !rec.reminded) {
@@ -1075,10 +1033,7 @@ function billingClient_(K, now) {
     const link = freshLink_(K, st, m);
     billSave_(K, st);
     billLog_(K, m, st.amount, 'υπενθύμιση', 'στάλθηκε', '');
-    billNotify_(K, 'Υπενθύμιση πληρωμής για ' + perFor_(st, m),
-      'Η συνδρομή σας για ' + perFor_(st, m) + ' (€' + euros_(st.amount) + ' με ΦΠΑ) δεν έχει πληρωθεί ακόμα.\n\n' +
-      'Πληρωμή με κάρτα μέσω Viva: ' + link + '\n\n' +
-      'Αν δεν γίνει ' + perBy_(st, m, BILL_.PAUSE_DAY - 1) + ', οι δημοσιεύσεις σταματούν προσωρινά μέχρι να γίνει.');
+    billNotify_(K, tx_(L, 'remind.subj', perFor_(st, m, L)), tx_(L, 'remind.body', perFor_(st, m, L), euros_(st.amount, L), link, perBy_(st, m, BILL_.PAUSE_DAY - 1, L)));
   }
 }
 
