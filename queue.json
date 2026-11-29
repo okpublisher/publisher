@@ -3,18 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "OKP-2026-11-26-post",
-   "account": "OKP",
-   "type": "CAROUSEL",
-   "publish_at": "2026-11-26T20:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-11/OKP/2026-11-26_post_01.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-11/OKP/2026-11-26_post_02.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-11/OKP/2026-11-26_post_03.jpg"
-   ],
-   "caption": "Γεια σας! Είμαστε το okpublisher 👋\n\nΦτιάχνουμε και δημοσιεύουμε τα posts, τα reels και τα stories της επιχείρησής σας στο Instagram και στο Facebook. Εσείς ανεβάζετε φωτογραφίες από το κινητό και απαντάτε σε ένα email τον μήνα. Τα υπόλοιπα τα κάνουμε εμείς.\n\nΣύρετε για να δείτε πώς δουλεύει. Περισσότερα στο okpublisher.gr\n\n#okpublisher #μικρέςεπιχειρήσεις #socialmedia"
-  },
-  {
    "id": "LS-2026-11-27-story",
    "account": "LS",
    "type": "STORY",
