@@ -3,16 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "LS-2026-11-25-post",
-   "account": "LS",
-   "type": "IMAGE",
-   "publish_at": "2026-11-25T22:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-11/ORE/2026-11-25_post_01.jpg"
-   ],
-   "caption": "Ευχαριστούμε για τα όμορφα λόγια! 💛\n\nΗ εμπιστοσύνη των οικογενειών είναι η μεγαλύτερη χαρά μας.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #ειδικέςθεραπείες"
-  },
-  {
    "id": "LS-2026-11-26-story",
    "account": "LS",
    "type": "STORY",
