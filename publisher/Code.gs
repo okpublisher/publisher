@@ -153,7 +153,8 @@ function systemNotify_(subject, text) {
 
 // Συναρτήσεις «με το χέρι» (editor / μενού): η σελίδα της εφαρμογής ιστού (HtmlService) αφήνει έναν επισκέπτη να καλέσει από
 // τον browser κάθε συνάρτηση που δεν τελειώνει σε «_» (google.script.run). Εκεί ο ενεργός χρήστης είναι κενός (ανώνυμος,
-// «εκτέλεση ως ιδιοκτήτης»), ενώ από τον editor είναι ο λογαριασμός που την τρέχει. Οι κύκλοι των triggers ΔΕΝ ελέγχονται.
+// «εκτέλεση ως ιδιοκτήτης»), ενώ από τον editor είναι ο λογαριασμός που την τρέχει. Ασφάλεια 2026-12: οι κύκλοι των triggers
+// ελέγχονται με cycleGuard_ (Runtime.gs): αληθινό trigger (το ID του υπάρχει στο project) ή editor — ποτέ από τη σελίδα.
 function manualOnly_(name) {
   let who = '';
   try { who = String(Session.getActiveUser().getEmail() || ''); } catch (e) { who = ''; }
@@ -426,6 +427,7 @@ function runClient_(K, q, S, now, start) {
 
 function run(e) {
   if (rtTrigger_(e)) return rtWrap_('run', function () { return run(); });   // χρόνος εργασίας (Runtime.gs)
+  cycleGuard_('run');   // ασφάλεια 2026-12: όχι από τη σελίδα (google.script.run)
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(5000)) return;
   const start = Date.now();

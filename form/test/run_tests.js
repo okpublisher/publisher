@@ -200,8 +200,13 @@ test('όρια μήκους και χαρακτήρες ελέγχου', functio
 test('το πολύ 30 αιτήματα την ώρα', function () {
   const e = makeEnv();
   for (let i = 0; i < 30; i++) assert.strictEqual(e.post(Object.assign({}, BASE, { message: 'm' + i })).ok, true);
+  const before = owner(e).length;
   assert.deepStrictEqual(e.post(Object.assign({}, BASE, { message: 'm30' })), { ok: false, error: 'busy' });
   assert.strictEqual(e.sheets['Ενδιαφέροντα'].rows.length, 30);
+  // ασφάλεια 2026-12: ένα email στο okpublisher όταν γεμίζει το όριο, όχι ένα ανά άρνηση
+  assert.strictEqual(owner(e).filter(function (m) { return /γέμισε το όριο/.test(m.subject); }).length, 1);
+  assert.deepStrictEqual(e.post(Object.assign({}, BASE, { message: 'm31' })), { ok: false, error: 'busy' });
+  assert.strictEqual(owner(e).length, before + 1, 'όχι δεύτερο email μέσα στην ώρα');
 });
 
 test('σετάρισμα: καρτέλα «Σεταρίσματα» + email «Σετάρισμα:»', function () {

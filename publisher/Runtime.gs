@@ -20,7 +20,23 @@ const RT_ = {
   REPO: 'admin/runtime.json',
 };
 
-function rtTrigger_(e) { return !!(e && typeof e === 'object' && e.triggerUid); }
+// Ασφάλεια (2026-12-02): trigger = triggerUid που υπάρχει στα triggers του project. Ένα { triggerUid: … } από τη σελίδα
+// (google.script.run, βλ. manualOnly_) δεν περνά. Τα ID κρατιούνται 6 ώρες στο cache· άγνωστο ID → ξαναδιάβασμα μία φορά.
+function rtTrigger_(e) {
+  if (!(e && typeof e === 'object' && e.triggerUid)) return false;
+  const uid = String(e.triggerUid), c = CacheService.getScriptCache();
+  const has = function (ids) { return !!ids && ids.split(',').indexOf(uid) >= 0; };
+  if (has(c.get('rt_trigger_ids'))) return true;
+  let ids = '';
+  try { ids = ScriptApp.getProjectTriggers().map(function (t) { return String(t.getUniqueId()); }).join(','); }
+  catch (x) { console.log('Triggers: ' + x.message); return false; }
+  c.put('rt_trigger_ids', ids, 21600);
+  return has(ids);
+}
+// Ασφάλεια (2026-12-02): οι κύκλοι (run, approvalCycle, billingCycle, insightsCycle, dedupeMaterial, splitBigVideos) τρέχουν
+// μόνο μέσα σε rtWrap_ (αληθινό trigger) ή από τον editor. Από τη σελίδα της εφαρμογής ιστού → άρνηση (manualOnly_).
+let RT_IN_ = false;
+function cycleGuard_(name) { if (!RT_IN_) manualOnly_(name); }
 function rtDay_(t) { return athens_(new Date(t), 'yyyy-MM-dd'); }
 function rtGet_(name) {
   try { const o = JSON.parse(prop_('RT_' + name, '{}')); return o && typeof o === 'object' ? o : {}; } catch (x) { return {}; }
@@ -42,9 +58,12 @@ function rtWrap_(name, fn) {
     if (open && t0 - open > RT_.KILL_MS + 30000) rtAdd_(name, open, open + RT_.KILL_MS);   // η προηγούμενη κόπηκε στα 6′
     P_().setProperty('RT_OPEN_' + name, String(t0));
   } catch (x) { console.log('Χρόνος εργασιών: ' + x.message); }
+  const was = RT_IN_;
+  RT_IN_ = true;   // ασφάλεια 2026-12: η εργασία τρέχει από αληθινό trigger (cycleGuard_)
   try {
     return fn();
   } finally {
+    RT_IN_ = was;
     try { rtAdd_(name, t0, Date.now()); P_().deleteProperty('RT_OPEN_' + name); } catch (x) { console.log('Χρόνος εργασιών: ' + x.message); }
   }
 }

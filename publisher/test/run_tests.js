@@ -147,7 +147,7 @@ function makeEnv(opts) {
       getOAuthToken: function () { return 'oauth'; },
       getProjectTriggers: function () { return triggers.slice(); },
       deleteTrigger: function (t) { triggers.splice(triggers.indexOf(t), 1); },
-      newTrigger: function (fn) { const t = { fn: fn, getHandlerFunction: () => fn, getEventType: () => 'CLOCK' };
+      newTrigger: function (fn) { const t = { fn: fn, getHandlerFunction: () => fn, getEventType: () => 'CLOCK', getUniqueId: () => 'uid-' + fn };
         const b = { timeBased: () => b, everyMinutes: () => b, everyHours: () => b, everyDays: () => b, atHour: () => b, after: () => b, create: () => { triggers.push(t); return t; } }; return b; },
       EventType: { CLOCK: 'CLOCK' }, getService: function () { return { getUrl: () => '' }; },
     },
@@ -1702,7 +1702,15 @@ test('ασφάλεια: οι συναρτήσεις «με το χέρι» αρ�
   env.ctx.pause();
   assert.strictEqual(env.props.PAUSED, 'true');
   env.activeUser = '';
-  env.ctx.run();                                                     // οι κύκλοι των triggers δουλεύουν κανονικά
+  // ασφάλεια 2026-12: οι κύκλοι από τη σελίδα (χωρίς trigger ή με πλαστό triggerUid) → άρνηση, χωρίς καμία αλλαγή
+  ['run', 'approvalCycle', 'billingCycle', 'insightsCycle', 'dedupeMaterial', 'splitBigVideos'].forEach(function (fn) {
+    assert.throws(function () { env.ctx[fn](); }, /μόνο από τον editor/, fn + ' χωρίς trigger');
+    assert.throws(function () { env.ctx[fn]({ triggerUid: 'πλαστό', authMode: 'FULL' }); }, /μόνο από τον editor/, fn + ' με πλαστό triggerUid');
+  });
+  assert.strictEqual(env.mails.length, 0);
+  env.triggers.push({ getUniqueId: () => 'trg-run', getHandlerFunction: () => 'run' });
+  env.ctx.run({ triggerUid: 'trg-run', authMode: 'FULL' });          // από αληθινό trigger: κανονικά (ο ενεργός χρήστης δεν μετρά)
+  assert.ok(env.props.RT_run, 'μετρήθηκε ως εκτέλεση trigger');
 });
 
 function api(env, o) { return JSON.parse(env.ctx.doPost({ postData: { contents: JSON.stringify(Object.assign({ a: 'admin' }, o)) }, parameter: {} }).text); }
@@ -2994,6 +3002,7 @@ test('χρόνος αυτόματων εργασιών (Runtime.gs): μόνο α
   const rt = function (n) { return JSON.parse(env.props['RT_' + n] || '{}'); };
   ctx.run();                                                          // από τον editor: δεν μετρά
   assert.ok(!env.props.RT_run);
+  env.triggers.push({ getUniqueId: () => 't1', getHandlerFunction: () => 'run' });   // ασφάλεια 2026-12: αληθινό trigger του project
   ctx.run({ triggerUid: 't1', authMode: 'FULL' });                    // από trigger
   assert.deepStrictEqual(rt('run')['2026-11-26'].slice(0, 2), [rt('run')['2026-11-26'][0], 1]);
   assert.ok(!('RT_OPEN_run' in env.props), 'η σημείωση «τρέχει» σβήνει στο τέλος');

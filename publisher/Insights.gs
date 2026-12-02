@@ -54,6 +54,7 @@ function setupInsights() { manualOnly_('setupInsights');
 
 function insightsCycle(e) {
   if (rtTrigger_(e)) return rtWrap_('insightsCycle', function () { return insightsCycle(); });   // χρόνος εργασίας (Runtime.gs)
+  cycleGuard_('insightsCycle');   // ασφάλεια 2026-12: όχι από τη σελίδα (google.script.run)
   const now = new Date(), problems = [];
   clients_().forEach(function (K) {
     if (!cprop_(K, 'TOKEN', '')) return;
