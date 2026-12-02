@@ -41,6 +41,7 @@ function folderClients_() {
 // Κάθε βράδυ: διπλότυπα όλων των πελατών και μετά κόψιμο μεγάλων βίντεο για τον Claude, στον χρόνο που μένει.
 function dedupeMaterial(e) {
   if (rtTrigger_(e)) return rtWrap_('dedupeMaterial', function () { return dedupeMaterial(); });   // χρόνος εργασίας (Runtime.gs)
+  cycleGuard_('dedupeMaterial');   // ασφάλεια 2026-12: όχι από τη σελίδα (google.script.run)
   const start = Date.now();
   const dedupeUntil = start + TIDY_.BUDGET_MS - 90 * 1000;
   let n = 0;

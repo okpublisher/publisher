@@ -897,6 +897,7 @@ function setupBilling() { manualOnly_('setupBilling');
 
 function billingCycle(e) {
   if (rtTrigger_(e)) return rtWrap_('billingCycle', function () { return billingCycle(); });   // χρόνος εργασίας (Runtime.gs)
+  cycleGuard_('billingCycle');   // ασφάλεια 2026-12: όχι από τη σελίδα (google.script.run)
   const lock = LockService.getUserLock();
   if (!lock.tryLock(10000)) return;
   const problems = [];

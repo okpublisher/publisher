@@ -112,7 +112,7 @@ function doPost(e) {
   if (dup_('i', r)) return out_({ ok: true });                    // διπλό πάτημα: σιωπηλά τίποτα
   const cache = CacheService.getScriptCache();
   const n = Number(cache.get('n') || 0);
-  if (n >= FORM_.MAX_PER_HOUR) return out_({ ok: false, error: 'busy' });
+  if (n >= FORM_.MAX_PER_HOUR) return busy_(cache);   // ασφάλεια 2026-12: + ένα email ανά ώρα
   cache.put('n', String(n + 1), 3600);
   const lock = LockService.getScriptLock();
   lock.tryLock(10000);
@@ -311,7 +311,7 @@ function setup_(d) {
   if (dup_('s', d)) return out_({ ok: true });                    // διπλό πάτημα (αλλιώς η 2η γραμμή θα έβγαζε «όχι» στη δωρεάν εβδομάδα)
   const cache = CacheService.getScriptCache();
   const n = Number(cache.get('n') || 0);
-  if (n >= FORM_.MAX_PER_HOUR) return out_({ ok: false, error: 'busy' });
+  if (n >= FORM_.MAX_PER_HOUR) return busy_(cache);   // ασφάλεια 2026-12: + ένα email ανά ώρα
   cache.put('n', String(n + 1), 3600);
   const b = {};
   FORM_.BILL.forEach(function (f) { b[f[0]] = clean_(d[f[0]], f[2]); });
@@ -403,6 +403,21 @@ function clientCode_(sh, afmCol, codeCol, afm) {
 }
 
 // Email στον λογαριασμό της φόρμας, με αντίγραφο σε όσους ορίζει η ρύθμιση (αν υπάρχουν).
+// Ασφάλεια (2026-12-02): όταν γεμίζει το όριο της ώρας → ΕΝΑ email στο okpublisher ανά ώρα. Αλλιώς ένα bot γέμιζε τη φόρμα,
+// οι πραγματικοί πελάτες έπαιρναν «busy» και δεν το μάθαινε κανείς. Η απάντηση μένει ίδια.
+function busy_(cache) {
+  if (!cache.get('busy_mail')) {
+    cache.put('busy_mail', '1', 3600);
+    try {
+      const me = Session.getEffectiveUser().getEmail();
+      if (me) MailApp.sendEmail({ to: me, name: 'okpublisher.gr', subject: '⚠ Φόρμα okpublisher.gr: γέμισε το όριο της ώρας',
+        body: 'Πάνω από ' + FORM_.MAX_PER_HOUR + ' αποστολές την τελευταία ώρα. Οι επόμενες παίρνουν «busy» ως την επόμενη ώρα.\n' +
+              'Αν δεν περιμένατε τόση κίνηση, κάποιο bot γεμίζει τη φόρμα.' });
+    } catch (e) { console.log('busy mail: ' + e.message); }
+  }
+  return out_({ ok: false, error: 'busy' });
+}
+
 function mail_(setting, me, o) {
   const cc = ccList_(setting, me);
   if (cc) o.cc = cc;
