@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Υπάρχει ετικέτα deployed-form;
@@ -35,7 +35,7 @@ jobs:
         run: |
           if git rev-parse -q --verify refs/tags/deployed-form >/dev/null; then echo "go=true" >> "$GITHUB_OUTPUT"
           else echo "::notice::Δεν έχει γίνει ακόμα «Έλεγχος live (φόρμα)» — δεν ανεβαίνει τίποτα."; fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         if: steps.gate.outputs.go == 'true'
         with:
           node-version: 22
