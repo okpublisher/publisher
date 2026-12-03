@@ -3,21 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "LS-2026-11-29-post",
-   "account": "LS",
-   "type": "CAROUSEL",
-   "publish_at": "2026-11-29T22:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-11/ORE/2026-11-29_post_01.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-11/ORE/2026-11-29_post_02.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-11/ORE/2026-11-29_post_03.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-11/ORE/2026-11-29_post_04.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-11/ORE/2026-11-29_post_05.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-11/ORE/2026-11-29_post_06.jpg"
-   ],
-   "caption": "Οπτικό πρόγραμμα: η μέρα μας σε εικόνες 🗓️\n\nΜικρές κάρτες με εικόνες που δείχνουν με τη σειρά τι θα κάνουμε μέσα στη μέρα. Για πολλά παιδιά κάνουν τη μέρα πιο προβλέψιμη, τις αλλαγές από τη μία δραστηριότητα στην άλλη πιο εύκολες και τα ίδια πιο αυτόνομα. Σύρετε για να δείτε πώς το φτιάχνουμε και πώς το χρησιμοποιούμε 👉\n\nΑν θέλετε να δούμε μαζί τι ταιριάζει στο δικό σας παιδί, καλέστε μας.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #συμβουλέςγιαγονείς #LearningAndSensory #ειδικήδιαπαιδαγώγηση #εργοθεραπεία"
-  },
-  {
    "id": "LS-2026-11-30-story",
    "account": "LS",
    "type": "STORY",
