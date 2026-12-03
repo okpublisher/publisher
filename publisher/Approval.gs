@@ -506,7 +506,15 @@ function gh_(method, path, body, accept) {
   const o = { method: method, muteHttpExceptions: true,
     headers: { Authorization: 'Bearer ' + ghToken_(), Accept: accept || 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } };
   if (body) { o.contentType = 'application/json'; o.payload = JSON.stringify(body); }
-  return UrlFetchApp.fetch(ghUrl_(path) + (method === 'get' ? '?ref=main' : ''), o);
+  const url = ghUrl_(path) + (method === 'get' ? '?ref=main' : '');
+  if (method !== 'get') return UrlFetchApp.fetch(url, o);   // PUT: όχι ξανά (μπορεί να γράφτηκε ήδη)
+  // GET: στιγμιαίο σφάλμα δικτύου Google→GitHub («Μη διαθέσιμη διεύθυνση», 5xx) → ξανά έως 2 φορές (2″, 4″).
+  for (let i = 0; ; i++) {
+    let r;
+    try { r = UrlFetchApp.fetch(url, o); } catch (e) { if (i >= 2) throw e; Utilities.sleep(2000 * (i + 1)); continue; }
+    if (r.getResponseCode() < 500 || i >= 2) return r;
+    Utilities.sleep(2000 * (i + 1));
+  }
 }
 
 function ghList_(path) {

@@ -740,6 +740,36 @@ test('έγκριση: αίτημα που κόπηκε στη μέση ΔΕΝ ξ
   assert.ok(!env.props.OUTBOX_ORE_x);
 });
 
+test('έγκριση: στιγμιαίο σφάλμα δικτύου προς GitHub (GET) → ξανά έως 2 φορές, χωρίς email· μόνιμο → email στο okpublisher· PUT ποτέ ξανά', function () {
+  function flaky(env, n, match) {
+    const orig = env.ctx.UrlFetchApp.fetch; let left = n; const calls = [];
+    env.ctx.UrlFetchApp.fetch = function (u, o) {
+      if (match(u, o || {}) ) { calls.push(u); if (left-- > 0) throw new Error('Μη διαθέσιμη διεύθυνση: ' + u); }
+      return orig(u, o);
+    };
+    return calls;
+  }
+  const isList = function (u, o) { return /\/contents\/clients\/ORE\/outbox\?ref=main$/.test(u) && (o.method || 'get') === 'get'; };
+  // 2 αποτυχίες → η 3η περνά: το αίτημα γίνεται κανονικά, κανένα email προβλήματος
+  let env = approvalEnv({ gh: { 'clients/ORE/outbox/x.json': JSON.stringify({ type: 'notify', subject: 's', text: 't' }) } });
+  let calls = flaky(env, 2, isList);
+  env.ctx.approvalCycle();
+  assert.strictEqual(calls.length, 3);
+  assert.ok(result(env, 'ORE', 'x') && result(env, 'ORE', 'x').ok);
+  assert.ok(!env.mails.some(function (m) { return m.to === 'system@example.com'; }), 'όχι email για στιγμιαίο σφάλμα');
+  // 3 αποτυχίες → όπως πριν: email «Πρόβλημα στην έγκριση» με το σφάλμα
+  env = approvalEnv({ gh: { 'clients/ORE/outbox/x.json': JSON.stringify({ type: 'notify', subject: 's', text: 't' }) } });
+  calls = flaky(env, 3, isList);
+  env.ctx.approvalCycle();
+  assert.strictEqual(calls.length, 3);
+  assert.ok(env.mails.some(function (m) { return m.to === 'system@example.com' && /έγκριση/.test(m.subject) && /Μη διαθέσιμη διεύθυνση/.test(m.body); }));
+  // PUT: μία προσπάθεια μόνο
+  env = approvalEnv();
+  calls = flaky(env, 1, function (u, o) { return o.method === 'put'; });
+  assert.throws(function () { env.ctx.ghPutJson_('clients/ORE/x.result.json', { ok: true }, 'm'); }, /Μη διαθέσιμη/);
+  assert.strictEqual(calls.length, 1);
+});
+
 test('έγκριση: notify πάει μόνο στο email του πελάτη· TEST_CLIENTS μόνο στην έγκριση, ποτέ στη δημοσίευση', function () {
   const env = approvalEnv({ props: { TEST_CLIENTS: 'TST', NOTIFY_TO_TST: 'okp@example.com', FOLDER_TST: 'ROOT' },
     gh: { 'clients/TST/outbox/n.json': JSON.stringify({ type: 'notify', subject: 'Το reel δεν πέρασε τον έλεγχο', text: 'Δεν δημοσιεύεται.' }) },
