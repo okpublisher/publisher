@@ -348,10 +348,16 @@ const TX_ = {
   'ag.welcome.body': { el: function (site, link, disc, terms) { return 'Καλώς ήρθατε! Το διαχειριστικό σας: ' + site + '\nΓράψτε το email σας και θα σας έρθει κωδικός.\n\n' +
       'Για κάθε νέο πελάτη σας, συμπληρώστε τη φόρμα σεταρίσματος από τον σύνδεσμό σας: ' + link + '\n' +
       'Με το email σας στη θέση του email εγκρίσεων: όλα τα email του πελάτη (πρόγραμμα για ΟΚ, αναφορές) έρχονται μόνο σε εσάς.\n\n' +
+      'Υλικό: στο δικό σας Google Drive φτιάξτε έναν φάκελο για κάθε πελάτη, με το όνομά του, και μοιραστείτε τον με το ' + LANG_.MAIL +
+      ' ως Επεξεργαστή. Εκεί ανεβάζετε τις φωτογραφίες και τα βίντεο του πελάτη, ακόμα και χύμα· τα υπόλοιπα τα κάνουμε εμείς. ' +
+      'Ο φάκελος μένει δικός σας και δεν σβήνουμε ποτέ τίποτα.\n\n' +
       'Τιμή: τα πακέτα με έκπτωση ' + disc + '%, μία χρέωση τον μήνα για όλους τους πελάτες σας.\nΌροι συνεργασίας: ' + terms; },
     en: function (site, link, disc, terms) { return 'Welcome! Your partner dashboard: ' + site + '\nEnter your email and you will receive a code.\n\n' +
       'For each new client of yours, fill in the setup form from your link: ' + link + '\n' +
       'Put your own email as the approval email: all of the client\'s emails (programme for OK, reports) come only to you.\n\n' +
+      'Material: in your own Google Drive, create one folder per client, named after the client, and share it with ' + LANG_.MAIL +
+      ' as Editor. Upload the client\'s photos and videos there, even unsorted; we do the rest. ' +
+      'The folder stays yours and we never delete anything.\n\n' +
       'Price: our plans with a ' + disc + '% discount, one charge a month for all your clients.\nPartnership terms: ' + terms; } },
   'adm.code.subj': { el: function (pin) { return 'Κωδικός ' + pin + ' για το διαχειριστικό okpublisher'; }, en: function (pin) { return 'Code ' + pin + ' for the okpublisher dashboard'; } },
   'adm.code.body': { el: function (pin, link) { return 'Ο κωδικός σας: ' + pin + '\n\nΓράψτε τον στη σελίδα του διαχειριστικού, ή ανοίξτε τον σύνδεσμο και πατήστε «Σύνδεση»:\n' + link +
