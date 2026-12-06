@@ -3,16 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "OKP-2026-12-03-post",
-   "account": "OKP",
-   "type": "IMAGE",
-   "publish_at": "2026-12-03T20:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/OKP/2026-12-03_post_01.jpg"
-   ],
-   "caption": "«Πόσο συχνά πρέπει να ανεβάζω;»\n\nΗ απάντηση: λίγα, αλλά σταθερά. Δύο posts την εβδομάδα, κάθε εβδομάδα, δείχνουν ότι η επιχείρηση είναι ζωντανή. Αυτό είναι που χτίζει εμπιστοσύνη, όχι ο όγκος.\n\nΓι' αυτό και για τους πελάτες μας δημοσιεύουμε 2 posts και 2 stories κάθε εβδομάδα.\n\n#okpublisher #socialmedia #μικρέςεπιχειρήσεις"
-  },
-  {
    "id": "LS-2026-12-04-story",
    "account": "LS",
    "type": "STORY",
