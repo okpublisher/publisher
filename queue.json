@@ -3,18 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "LS-2026-12-02-post",
-   "account": "LS",
-   "type": "CAROUSEL",
-   "publish_at": "2026-12-02T22:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-02_post_01.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-02_post_02.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-02_post_03.jpg"
-   ],
-   "caption": "Καλώς ήρθατε στη σελίδα μας! 💛\n\nΤο Learning & Sensory Ωραιόκαστρο είναι κέντρο ειδικών θεραπειών για νήπια, παιδιά και εφήβους. Δουλεύουμε με αγάπη, υπομονή και σεβασμό στον ρυθμό κάθε παιδιού.\n\n🧩 Λογοθεραπεία\n🧩 Εργοθεραπεία\n🧩 Ψυχοθεραπεία & ψυχολογική υποστήριξη\n🧩 Συμβουλευτική γονέων\n🧩 Θεραπεία σίτισης\n🧩 Ειδική διαπαιδαγώγηση\n\nΕξυπηρετούμε γνωματεύσεις ΕΟΠΥΥ.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #ειδικέςθεραπείες #λογοθεραπεία #εργοθεραπεία"
-  },
-  {
    "id": "LS-2026-12-03-story",
    "account": "LS",
    "type": "STORY",
