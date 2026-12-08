@@ -3,15 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "LS-2026-12-04-post",
-   "account": "LS",
-   "type": "REEL",
-   "publish_at": "2026-12-04T22:00:00+02:00",
-   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-04_reel.mp4",
-   "caption": "Ελάτε να γνωρίσετε τους χώρους μας! ✨\n\nΧρώματα, κούνιες, μπάλες, παιχνίδια και γωνιές για ηρεμία: κάθε δωμάτιο είναι φτιαγμένο ώστε τα παιδιά να νιώθουν ασφάλεια και να μαθαίνουν παίζοντας.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #αισθητηριακήολοκλήρωση #εργοθεραπεία",
-   "cover": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-04_reel_cover.jpg"
-  },
-  {
    "id": "LS-2026-12-05-story",
    "account": "LS",
    "type": "STORY",
