@@ -757,12 +757,52 @@ test('έγκριση: στιγμιαίο σφάλμα δικτύου προς Gi
   assert.strictEqual(calls.length, 3);
   assert.ok(result(env, 'ORE', 'x') && result(env, 'ORE', 'x').ok);
   assert.ok(!env.mails.some(function (m) { return m.to === 'system@example.com'; }), 'όχι email για στιγμιαίο σφάλμα');
-  // 3 αποτυχίες → όπως πριν: email «Πρόβλημα στην έγκριση» με το σφάλμα
+  // 3 αποτυχίες σε ΕΝΑΝ κύκλο (2026-12-09) → ακόμα χωρίς email· ο επόμενος κύκλος περνά → καμία ειδοποίηση ούτε «δουλεύει ξανά»
+  const sys = function (env) { return env.mails.filter(function (m) { return m.to === 'system@example.com'; }); };
   env = approvalEnv({ gh: { 'clients/ORE/outbox/x.json': JSON.stringify({ type: 'notify', subject: 's', text: 't' }) } });
   calls = flaky(env, 3, isList);
   env.ctx.approvalCycle();
   assert.strictEqual(calls.length, 3);
-  assert.ok(env.mails.some(function (m) { return m.to === 'system@example.com' && /έγκριση/.test(m.subject) && /Μη διαθέσιμη διεύθυνση/.test(m.body); }));
+  assert.strictEqual(sys(env).length, 0, 'ένας κύκλος με σφάλμα δικτύου: όχι email');
+  assert.strictEqual(env.props.APPROVAL_NET_FAILS, '1');
+  env.ctx.approvalCycle();
+  assert.ok(result(env, 'ORE', 'x') && result(env, 'ORE', 'x').ok);
+  assert.strictEqual(sys(env).length, 0, 'λύθηκε πριν σταλεί email: τίποτα');
+  assert.ok(!env.props.APPROVAL_NET_FAILS);
+  // 2 συνεχόμενοι κύκλοι με σφάλμα δικτύου → ΕΝΑ email «Πρόβλημα στην έγκριση»· 3ος κύκλος ίδιο σφάλμα → όχι δεύτερο·
+  // μετά περνά → email «Η έγκριση δουλεύει ξανά» και το αίτημα γίνεται· επόμενος κύκλος → τίποτα άλλο
+  env = approvalEnv({ gh: { 'clients/ORE/outbox/x.json': JSON.stringify({ type: 'notify', subject: 's', text: 't' }) } });
+  const orig = env.ctx.UrlFetchApp.fetch;
+  calls = flaky(env, 99, isList);
+  env.ctx.approvalCycle();
+  assert.strictEqual(sys(env).length, 0);
+  env.ctx.approvalCycle();
+  assert.strictEqual(sys(env).length, 1);
+  assert.ok(/έγκριση/.test(sys(env)[0].subject) && /Μη διαθέσιμη διεύθυνση/.test(sys(env)[0].body) && /2 συνεχόμενους κύκλους/.test(sys(env)[0].body));
+  env.ctx.approvalCycle();
+  assert.strictEqual(sys(env).length, 1, 'ίδιο σφάλμα: όχι δεύτερο email');
+  env.ctx.UrlFetchApp.fetch = orig;
+  env.ctx.approvalCycle();
+  assert.ok(result(env, 'ORE', 'x') && result(env, 'ORE', 'x').ok);
+  assert.strictEqual(sys(env).length, 2);
+  assert.ok(/δουλεύει ξανά/.test(sys(env)[1].subject) && /Μη διαθέσιμη διεύθυνση/.test(sys(env)[1].body));
+  assert.ok(!env.props.LAST_APPROVAL_PROBLEMS && !env.props.APPROVAL_NET_FAILS);
+  env.ctx.approvalCycle();
+  assert.strictEqual(sys(env).length, 2);
+  // Μη δικτυακό πρόβλημα κύκλου (π.χ. GitHub 401) → email αμέσως, όπως πριν
+  env = approvalEnv();
+  env.ctx.UrlFetchApp.fetch = (function (o0) { return function (u, o) {
+    if (isList(u, o || {})) return { getResponseCode: function () { return 401; }, getContentText: function () { return 'Bad credentials'; } };
+    return o0(u, o); }; })(env.ctx.UrlFetchApp.fetch);
+  env.ctx.approvalCycle();
+  assert.strictEqual(sys(env).length, 1);
+  assert.ok(/GitHub 401/.test(sys(env)[0].body));
+  // Αίτημα που ολοκληρώθηκε με σφάλμα αλλά δεν γράφτηκε το αποτέλεσμα (π.χ. δίκτυο) → αναφέρεται στον επόμενο κύκλο
+  env = approvalEnv({ gh: { 'clients/ORE/outbox/y.json': JSON.stringify({ type: 'notify', subject: 's', text: 't' }) },
+    props: { OUTBOX_ORE_y: JSON.stringify({ id: 'y', ok: false, finished: true, error: 'Αποτυχία αποστολής X' }) } });
+  env.ctx.approvalCycle();
+  assert.strictEqual(result(env, 'ORE', 'y').error, 'Αποτυχία αποστολής X');
+  assert.ok(sys(env).some(function (m) { return /Αποτυχία αποστολής X/.test(m.body); }));
   // PUT: μία προσπάθεια μόνο
   env = approvalEnv();
   calls = flaky(env, 1, function (u, o) { return o.method === 'put'; });

@@ -39,6 +39,9 @@ const APPR_ = {
   GMAIL_UP: 'https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?uploadType=multipart',
   EVERY_MIN: 15,
   BUDGET_MS: 4 * 60 * 1000,
+  // Σφάλμα δικτύου Google→GitHub (μετά τις 3 προσπάθειες του gh_): email μόνο αν επιμείνει σε τόσους συνεχόμενους κύκλους.
+  NET_ALERT_AFTER: 2,
+  NET_ERR_RE: /Μη διαθέσιμη διεύθυνση|Address unavailable|DNS|timed? ?out|Λήξη χρονικού ορίου|GitHub (εγγραφή )?5\d\d\b/i,
   LOOKBACK: '3d',
   SEEN_KEEP: 300,
   SENT_KEEP: 200,
@@ -74,28 +77,49 @@ function approvalCycle(e) {
   cycleGuard_('approvalCycle');   // ασφάλεια 2026-12: όχι από τη σελίδα (google.script.run)
   const lock = LockService.getUserLock();
   if (!lock.tryLock(5000)) return;
-  const start = Date.now(), problems = [], cache = {};
+  const start = Date.now(), problems = [], net = [], cache = {};
+  // Σφάλμα δικτύου σε επίπεδο κύκλου (λίστα outbox, inbox, εγγραφή αποτελέσματος): ο επόμενος κύκλος τα ξανακάνει μόνος του.
+  const cycleErr = function (label, e) { (APPR_.NET_ERR_RE.test(e.message) ? net : problems).push(label + e.message); };
   try {
     const Ks = approvalClients_();
     Ks.forEach(function (K) {
       if (Date.now() - start > APPR_.BUDGET_MS) return;
-      try { processOutbox_(K, start, problems); } catch (e) { problems.push(K + ' (αιτήματα): ' + e.message); }
+      try { processOutbox_(K, start, problems); } catch (e) { cycleErr(K + ' (αιτήματα): ', e); }
     });
     Ks.forEach(function (K) {
       if (Date.now() - start > APPR_.BUDGET_MS) return;
-      try { pollInbox_(K, cache); } catch (e) { problems.push(K + ' (εισερχόμενα): ' + e.message); }
+      try { pollInbox_(K, cache); } catch (e) { cycleErr(K + ' (εισερχόμενα): ', e); }
     });
   } finally {
     lock.releaseLock();
   }
-  if (problems.length) {
-    const text = problems.join('\n');
-    if (prop_('LAST_APPROVAL_PROBLEMS', '') !== text) {
+  approvalAlert_(problems, net);
+}
+
+// Ειδοποίηση στο okpublisher για τα προβλήματα ενός κύκλου (2026-12-09):
+// - net: σφάλματα δικτύου του κύκλου → email μόνο αν επιμείνουν APPR_.NET_ALERT_AFTER συνεχόμενους κύκλους (όχι για στιγμιαία)·
+// - other: κάθε άλλο πρόβλημα (και κάθε αίτημα που απέτυχε οριστικά) → email αμέσως, όπως πριν·
+// - το ίδιο κείμενο δεν ξαναστέλνεται όσο επιμένει· όταν σταλεί email και μετά λυθεί → email «Η έγκριση δουλεύει ξανά».
+function approvalAlert_(other, net) {
+  let netRuns = 0;
+  if (net.length) {
+    netRuns = (parseInt(prop_('APPROVAL_NET_FAILS', '0'), 10) || 0) + 1;
+    P_().setProperty('APPROVAL_NET_FAILS', String(netRuns));
+  } else if (prop_('APPROVAL_NET_FAILS', '')) {
+    P_().deleteProperty('APPROVAL_NET_FAILS');
+  }
+  const alert = other.concat(netRuns >= APPR_.NET_ALERT_AFTER ? net : []);
+  const last = prop_('LAST_APPROVAL_PROBLEMS', '');
+  if (alert.length) {
+    const text = alert.join('\n');
+    if (last !== text.slice(0, 8000)) {
       P_().setProperty('LAST_APPROVAL_PROBLEMS', text.slice(0, 8000));
-      systemNotify_('Πρόβλημα στην έγκριση', text);
+      systemNotify_('Πρόβλημα στην έγκριση', text + (netRuns >= APPR_.NET_ALERT_AFTER
+        ? '\n\n(Σφάλμα δικτύου σε ' + netRuns + ' συνεχόμενους κύκλους. Θα έρθει email όταν δουλέψει ξανά.)' : ''));
     }
-  } else if (prop_('LAST_APPROVAL_PROBLEMS', '')) {
+  } else if (last) {
     P_().deleteProperty('LAST_APPROVAL_PROBLEMS');
+    systemNotify_('✅ Η έγκριση δουλεύει ξανά', 'Λύθηκε το πρόβλημα που είχε σταλεί:\n' + last);
   }
 }
 
@@ -123,6 +147,9 @@ function processOutbox_(K, start, problems) {
         res = { id: id, ok: false, status: 'unknown', done_at: new Date().toISOString(),
           error: 'Το αίτημα είχε ξεκινήσει σε προηγούμενο κύκλο και δεν ολοκληρώθηκε. Δεν ξανατρέχει (για να μη σταλεί δεύτερο email): έλεγξε το Gmail/Drive του okpublisher.' };
         problems.push(K + ' ' + id + ': ' + res.error);
+      } else if (!res.ok) {
+        // Ολοκληρώθηκε με σφάλμα, αλλά η εγγραφή του αποτελέσματος απέτυχε στον προηγούμενο κύκλο: αναφέρεται τώρα.
+        problems.push(K + ' ' + id + ': ' + (res.error || (res.errors || []).join('; ')));
       }
       ghPutJson_(resultPath, res, 'okpublisher: ' + K + ' ' + id + ' → ' + (res.ok ? 'έγινε' : 'σφάλμα'));
       P_().deleteProperty(sk);
