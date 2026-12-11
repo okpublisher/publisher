@@ -3,19 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "LS-2026-12-07-post",
-   "account": "LS",
-   "type": "CAROUSEL",
-   "publish_at": "2026-12-07T22:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-07_post_01.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-07_post_02.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-07_post_03.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-07_post_04.jpg"
-   ],
-   "caption": "Λογοθεραπεία στο Learning & Sensory 🗣️\n\nΗ λογοθεραπεία στηρίζει την ομιλία, τον λόγο και την επικοινωνία του παιδιού: από την άρθρωση και το λεξιλόγιο μέχρι την αφήγηση και την έκφραση.\n\nΔουλεύουμε μέσα από το παιχνίδι, με στόχους στα μέτρα κάθε παιδιού και σε στενή συνεργασία με την οικογένεια.\n\nΣας απασχολεί ο λόγος του παιδιού σας; Ξεκινάμε με μια αξιολόγηση.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #λογοθεραπεία #LearningAndSensory #λόγοςκαιομιλία"
-  },
-  {
    "id": "LS-2026-12-08-story",
    "account": "LS",
    "type": "STORY",
