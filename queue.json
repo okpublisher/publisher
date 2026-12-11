@@ -3,16 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "OKP-2026-12-08-post",
-   "account": "OKP",
-   "type": "IMAGE",
-   "publish_at": "2026-12-08T20:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/OKP/2026-12-08_post_01.jpg"
-   ],
-   "caption": "Δεν ξέρετε τι να φωτογραφίσετε; Ορίστε 5 ιδέες για αύριο το πρωί, πριν έρθουν οι πρώτοι πελάτες.\n\nΚαι μια συμβουλή: για να φωτογραφίσετε ανθρώπους της ομάδας σας, ρωτήστε τους πρώτα.\n\n#okpublisher #instagramtips #ελληνικέςεπιχειρήσεις #μικρέςεπιχειρήσεις"
-  },
-  {
    "id": "LS-2026-12-09-story",
    "account": "LS",
    "type": "STORY",
