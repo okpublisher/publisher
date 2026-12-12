@@ -3,24 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "LS-2026-12-09-story",
-   "account": "LS",
-   "type": "STORY",
-   "publish_at": "2026-12-09T10:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-09_story_01.jpg"
-   ]
-  },
-  {
-   "id": "OKP-2026-12-09-story",
-   "account": "OKP",
-   "type": "STORY",
-   "publish_at": "2026-12-09T11:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/OKP/2026-12-09_story_01.jpg"
-   ]
-  },
-  {
    "id": "LS-2026-12-09-post",
    "account": "LS",
    "type": "CAROUSEL",
