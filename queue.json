@@ -3,19 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "LS-2026-12-13-post",
-   "account": "LS",
-   "type": "CAROUSEL",
-   "publish_at": "2026-12-13T22:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-13_post_01.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-13_post_02.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-13_post_03.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-13_post_04.jpg"
-   ],
-   "caption": "Εργοθεραπεία στο Learning & Sensory 🤸\n\nΗ εργοθεραπεία βοηθά το παιδί να κερδίσει δεξιότητες για την καθημερινότητα: λεπτή και αδρή κινητικότητα, ισορροπία, αισθητηριακή επεξεργασία και αυτοεξυπηρέτηση.\n\nΣτο κέντρο μας όλα γίνονται μέσα από το παιχνίδι και την κίνηση, σε χώρους σχεδιασμένους για παιδιά.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #εργοθεραπεία #LearningAndSensory #αισθητηριακήολοκλήρωση"
-  },
-  {
    "id": "LS-2026-12-14-story",
    "account": "LS",
    "type": "STORY",
