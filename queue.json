@@ -3,16 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "OKP-2026-12-15-post",
-   "account": "OKP",
-   "type": "IMAGE",
-   "publish_at": "2026-12-15T20:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/OKP/2026-12-15_post_01.jpg"
-   ],
-   "caption": "Μια καλή κριτική στο Google λέει περισσότερα από κάθε διαφήμιση, γιατί τη γράφει πελάτης, όχι εσείς.\n\nΤις μετατρέπουμε σε posts αυτούσιες, χωρίς ονόματα, μόνο με αρχικά. Έχετε κριτικές που δεν έχει δει κανείς στο Instagram; Είναι έτοιμο περιεχόμενο ⭐\n\n#okpublisher #μικρέςεπιχειρήσεις #socialmedia"
-  },
-  {
    "id": "LS-2026-12-16-story",
    "account": "LS",
    "type": "STORY",
