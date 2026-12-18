@@ -3,19 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "LS-2026-12-14-post",
-   "account": "LS",
-   "type": "CAROUSEL",
-   "publish_at": "2026-12-14T22:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-14_post_01.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-14_post_02.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-14_post_03.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-14_post_04.jpg"
-   ],
-   "caption": "Θεραπεία σίτισης 🥝\n\nΓια πολλά παιδιά οι νέες τροφές, οι υφές ή η μάσηση είναι μια πραγματική πρόκληση. Στη θεραπεία σίτισης προχωράμε βήμα βήμα, χωρίς πίεση: κοιτάμε, αγγίζουμε, μυρίζουμε, δοκιμάζουμε.\n\nΣτηρίζουμε και τους γονείς, για πιο ήρεμες στιγμές στο τραπέζι.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #θεραπείασίτισης #LearningAndSensory #παιδικήδιατροφή"
-  },
-  {
    "id": "LS-2026-12-15-story",
    "account": "LS",
    "type": "STORY",
