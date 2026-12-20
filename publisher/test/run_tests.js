@@ -42,7 +42,7 @@ function makeEnv(opts) {
     const text = typeof body === 'string' ? body : JSON.stringify(body);
     const buf = Buffer.isBuffer(body) ? body : Buffer.from(text);
     return { getResponseCode: () => code, getContentText: () => (Buffer.isBuffer(body) ? body.toString('utf8') : text), getAllHeaders: () => headers || {},
-      getContent: () => Array.from(buf), getBlob: function () { const b = { bytes: buf, name: '', setName: function (n) { b.name = n; return b; } }; return b; } };
+      getContent: () => Array.from(buf), getBlob: function () { const b = { bytes: buf, name: '', contentType: (headers && headers['Content-Type']) || 'application/vnd.github.raw', setName: function (n) { b.name = n; return b; }, setContentType: function (t) { b.contentType = t; return b; }, getContentType: function () { return b.contentType; } }; return b; } };
   }
   function fetch(url, o) {
     o = o || {};
@@ -126,7 +126,7 @@ function makeEnv(opts) {
         return Array.from(require('crypto').createHash('sha256').update(typeof v === 'string' ? Buffer.from(v, 'utf8') : Buffer.from(v)).digest()).map(function (x) { return x > 127 ? x - 256 : x; });
       },
       DigestAlgorithm: { MD5: 'md5', SHA_256: 'sha256' },
-      newBlob: function (b, m, n) { return { bytes: b, mime: m, name: n, getDataAsString: function () { return Buffer.from(b).toString('utf8'); } }; },
+      newBlob: function (b, m, n) { return { bytes: b, mime: m, name: n, getDataAsString: function () { return Buffer.from(b).toString('utf8'); }, getBytes: function () { return Array.from(Buffer.from(b)); } }; },
       base64Encode: function (x, cs) { return (typeof x === 'string' ? Buffer.from(x, 'utf8') : Buffer.from(x)).toString('base64'); },
       base64Decode: function (s) { return Array.from(Buffer.from(s, 'base64')); },
       Charset: { UTF_8: 'UTF-8' },
@@ -510,7 +510,7 @@ const GH_C = 'https://api.github.com/repos/okpublisher/publisher-work/contents/'
 function iter(a) { let i = 0; return { hasNext: () => i < a.length, next: () => a[i++] }; }
 function driveMock(seed) {
   const nodes = {}; let n = 0;
-  function mk(id, name, parent, folder) { nodes[id] = { id: id, name: name, parents: parent ? [parent] : [], folder: folder }; return api(id); }
+  function mk(id, name, parent, folder, mime) { nodes[id] = { id: id, name: name, parents: parent ? [parent] : [], folder: folder, mime: mime || '' }; return api(id); }
   function kids(id, folder) { return Object.keys(nodes).map(function (k) { return nodes[k]; }).filter(function (x) { return x.parents.indexOf(id) >= 0 && x.folder === folder; }); }
   function api(id) {
     const x = nodes[id];
@@ -520,16 +520,19 @@ function driveMock(seed) {
       return Object.assign(base, {
         getFoldersByName: function (nm) { return iter(kids(id, true).filter(function (c) { return c.name === nm; }).map(function (c) { return api(c.id); })); },
         createFolder: function (nm) { return mk('F' + (++n), nm, id, true); },
-        createFile: function (blob) { return mk('D' + (++n), blob.name, id, false); },
+        createFile: function (blob) { return mk('D' + (++n), blob.name, id, false, blob.contentType || blob.mime || 'application/octet-stream'); },
+        getFolders: function () { return iter(kids(id, true).map(function (c) { return api(c.id); })); },
         getFiles: function () { return iter(kids(id, false).map(function (c) { return api(c.id); })); },
       });
     }
     return Object.assign(base, {
+      getMimeType: function () { return x.mime; },
+      getBlob: function () { return { getBytes: function () { return Array.from(Buffer.from('bytes-of-' + x.name)); } }; },
       getParents: function () { return iter(x.parents.map(api)); },
       moveTo: function (f) { x.parents = [f.getId()]; return api(id); },
     });
   }
-  (seed || []).forEach(function (s) { mk(s[0], s[1], s[2], s[3]); });
+  (seed || []).forEach(function (s) { mk(s[0], s[1], s[2], s[3], s[4]); });
   return { nodes: nodes, path: function (id) { const out = []; let x = nodes[id]; while (x) { out.unshift(x.name); x = nodes[x.parents[0]]; } return out.join('/'); },
     DriveApp: { getFolderById: api, getFileById: api } };
 }
@@ -564,6 +567,14 @@ function approvalEnv(o) {
       Object.keys(gh).forEach(function (k) { if (k.indexOf(path + '/') === 0) { const rest = k.slice(path.length + 1); const nm = rest.split('/')[0]; kids[nm] = rest.indexOf('/') >= 0 ? 'dir' : 'file'; } });
       if (Object.keys(kids).length) return resp(200, Object.keys(kids).map(function (nm) { return { name: nm, path: path + '/' + nm, type: kids[nm] }; }));
       return resp(404, { message: 'Not Found' });
+    }
+    let mm = url.match(/^https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files\/([^?]+)\?uploadType=multipart/);
+    if (mm && method === 'patch') {
+      const txt = Buffer.from(opt.payload).toString('utf8');
+      const meta = JSON.parse(txt.split('Content-Type: application/json; charset=UTF-8\r\n\r\n')[1].split('\r\n')[0]);
+      env.mimePatches.push({ id: decodeURIComponent(mm[1]), mime: meta.mimeType, body: txt });
+      if (dm.nodes[decodeURIComponent(mm[1])]) dm.nodes[decodeURIComponent(mm[1])].mime = meta.mimeType;
+      return resp(200, { id: decodeURIComponent(mm[1]), mimeType: meta.mimeType });
     }
     if (url.indexOf('https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send') === 0) {
       const body = String(opt.payload);
@@ -602,11 +613,28 @@ function approvalEnv(o) {
   const env = makeEnv({ props: Object.assign({ CLIENTS: 'ORE', NOTIFY_TO_ORE: 'center@example.com', FOLDER_ORE: 'ROOT', GITHUB_TOKEN: 'ghp_x',
     NAME_ORE: 'Learning & Sensory Ωραιόκαστρο' }, o.props || {}), now: o.now || '2026-12-20T12:00:00+02:00', extraFetch: extraFetch, DriveApp: dm.DriveApp,
     graph: o.graph });
-  env.gh = gh; env.puts = puts; env.sent = sent; env.gmail = mails; env.drive = dm;
+  env.gh = gh; env.puts = puts; env.sent = sent; env.gmail = mails; env.drive = dm; env.mimePatches = [];
   return env;
 }
 const ORE_CFG = JSON.stringify({ approver_to: 'center@example.com', approvers: ['center@example.com', 'person@example.com'] });
 function result(env, K, id) { return env.gh['clients/' + K + '/outbox/' + id + '.result.json'] && JSON.parse(env.gh['clients/' + K + '/outbox/' + id + '.result.json']); }
+test('έγκριση: τα αρχεία του ΕΓΚΡΙΣΗ με τύπο vnd.github.raw διορθώνονται ΜΙΑ φορά, στη θέση τους (ίδιο ID, τίποτα δεν σβήνεται)', function () {
+  const env = approvalEnv({ gh: { 'clients/ORE/config.json': ORE_CFG }, drive: [
+    ['ROOT', 'ΥΛΙΚΟ', null, true], ['E', 'ΕΓΚΡΙΣΗ', 'ROOT', true], ['M', '2027-01', 'E', true], ['OLD', 'παλιές εκδόσεις', 'M', true],
+    ['f1', '1_Posts_και_Reels.pdf', 'M', false, 'application/vnd.github.raw'], ['f2', '04_2027-01-06_reel.mp4', 'M', false, 'application/vnd.github.raw'],
+    ['f3', 'σωστό.jpg', 'M', false, 'image/jpeg'], ['f4', '2_Stories.pdf', 'OLD', false, 'application/octet-stream'],
+    ['X', '_ΜΕΤΑΦΟΡΑ', 'ROOT', true], ['f5', 'big.mov__v1.p01', 'X', false, 'application/octet-stream'] ] });
+  env.ctx.approvalCycle();
+  assert.deepStrictEqual(env.mimePatches.map(function (p) { return [p.id, p.mime]; }).sort(),
+    [['f1', 'application/pdf'], ['f2', 'video/mp4'], ['f4', 'application/pdf']]);
+  assert.ok(env.mimePatches.every(function (p) { return p.body.indexOf('bytes-of-') > 0; }), 'ίδιο περιεχόμενο, νέα έκδοση');
+  assert.deepStrictEqual(Object.keys(env.drive.nodes).sort(), ['E', 'M', 'OLD', 'ROOT', 'X', 'f1', 'f2', 'f3', 'f4', 'f5'], 'τίποτα δεν σβήστηκε ή διπλασιάστηκε');
+  assert.ok(/διορθώθηκαν 3/.test(env.props.MIME_FIX_2026_12));
+  assert.strictEqual(env.sent.length, 0, 'κανένα email');
+  env.nowMs += 15 * 60000; env.ctx.approvalCycle();
+  assert.strictEqual(env.mimePatches.length, 3, 'δεύτερος κύκλος: τίποτα ξανά');
+});
+
 function mimePart(raw, type) {
   const m = raw.split('Content-Type: ' + type + '; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n')[1];
   return m ? Buffer.from(m.split('\r\n--')[0].replace(/\r\n/g, ''), 'base64').toString('utf8') : '';
@@ -633,6 +661,7 @@ test('έγκριση: email πακέτου ΜΟΝΟ στο email του πελά
   assert.strictEqual(env.drive.path(r.drive_folder_id), 'ΥΛΙΚΟ/ΕΓΚΡΙΣΗ/2027-01');
   assert.ok(mimePart(env.sent[0].raw, 'text/html').indexOf('https://drive.example/' + r.drive_folder_id) > 0, 'σύνδεσμος φακέλου στο email');
   assert.ok(r.drive_files['1_Posts_και_Reels.pdf']);
+  assert.strictEqual(env.drive.nodes[r.drive_files['1_Posts_και_Reels.pdf']].mime, 'application/pdf', 'σωστός τύπος στο Drive (όχι vnd.github.raw)');
   env.nowMs += 15 * 60000; env.ctx.approvalCycle();
   assert.strictEqual(env.sent.length, 1, 'δεύτερος κύκλος: τίποτα ξανά');
   assert.ok(!Object.keys(env.props).some(function (k) { return /^OUTBOX_/.test(k); }));

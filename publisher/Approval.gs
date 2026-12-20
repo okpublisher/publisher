@@ -90,6 +90,13 @@ function approvalCycle(e) {
       if (Date.now() - start > APPR_.BUDGET_MS) return;
       try { pollInbox_(K, cache); } catch (e) { cycleErr(K + ' (εισερχόμενα): ', e); }
     });
+    if (!prop_(MIME_FIX_PROP_, '') && Date.now() - start < APPR_.BUDGET_MS) {   // μία φορά: διόρθωση όσων ανέβηκαν πριν
+      try {
+        const m = repairDriveMime_(Ks);
+        P_().setProperty(MIME_FIX_PROP_, new Date().toISOString() + ' · διορθώθηκαν ' + m.fixed.length);
+        if (m.failed.length) problems.push('Τύπος αρχείων στο Drive (ΕΓΚΡΙΣΗ): ' + m.failed.join(' · ') + ' — ξανά με repairDriveMime από τον editor.');
+      } catch (e) { cycleErr('Τύπος αρχείων στο Drive: ', e); }
+    }
   } finally {
     lock.releaseLock();
   }
@@ -215,7 +222,8 @@ function doRequest_(K, req, res) {
     (req.drive_upload || []).forEach(function (u) {
       checkRepoPath_(K, u.path);
       const name = String(u.name || u.path.split('/').pop());
-      const blob = ghRaw_(u.path).getBlob().setName(name);
+      // 2026-12-20: σωστός τύπος αρχείου (το GitHub δίνει «application/vnd.github.raw» και το Drive δεν άνοιγε τα αρχεία).
+      const blob = ghRaw_(u.path).getBlob().setName(name).setContentType(mimeOf_(name));
       res.drive_files[name] = folder.createFile(blob).getId();
     });
   } else if ((req.drive_upload || []).length) {
@@ -261,6 +269,51 @@ function ensurePath_(K, path, allowedTop) {
     f = it.hasNext() ? it.next() : f.createFolder(s);
   });
   return f;
+}
+
+// 2026-12-20: τα αρχεία που ανέβαιναν στο ΕΓΚΡΙΣΗ είχαν τύπο «application/vnd.github.raw» (από το GitHub) και το Drive έλεγε
+// «μη υποστηριζόμενη μορφή». Τα ήδη ανεβασμένα διορθώνονται στη θέση τους: ίδιο αρχείο, ίδιος σύνδεσμος, νέα έκδοση περιεχομένου
+// με τον σωστό τύπο. Τίποτα δεν σβήνεται. Αυτόματα μία φορά (approvalCycle), ή από τον editor: repairDriveMime.
+const MIME_FIX_PROP_ = 'MIME_FIX_2026_12';
+function repairDriveMime() {
+  manualOnly_('repairDriveMime');
+  const m = repairDriveMime_(approvalClients_());
+  console.log('Διορθώθηκαν ' + m.fixed.length + (m.fixed.length ? ': ' + m.fixed.join(' · ') : '') +
+    (m.failed.length ? '\nΑπέτυχαν: ' + m.failed.join(' · ') : ''));
+  return m;
+}
+function repairDriveMime_(Ks) {
+  const out = { fixed: [], failed: [] };
+  Ks.forEach(function (K) {
+    if (!folderId_(K)) return;
+    const it = clientRoot_(K).getFoldersByName('ΕΓΚΡΙΣΗ');
+    while (it.hasNext()) mimeWalk_(K, it.next(), out, 0);
+  });
+  return out;
+}
+function mimeWalk_(K, folder, out, depth) {
+  const fs = folder.getFiles();
+  while (fs.hasNext()) {
+    const f = fs.next(), want = mimeOf_(f.getName()), have = String(f.getMimeType() || '');
+    if (want === 'application/octet-stream' || have === want || !/^application\/(vnd\.github\.raw|octet-stream)$/.test(have)) continue;
+    try { setDriveMime_(f.getId(), want, f.getBlob().getBytes()); out.fixed.push(K + ': ' + f.getName()); }
+    catch (e) { out.failed.push(K + ': ' + f.getName() + ' (' + e.message + ')'); }
+  }
+  if (depth >= 3) return;
+  const sub = folder.getFolders();
+  while (sub.hasNext()) mimeWalk_(K, sub.next(), out, depth + 1);
+}
+function setDriveMime_(id, mime, bytes) {
+  const b = 'okp' + Utilities.getUuid().replace(/-/g, '');
+  const head = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify({ mimeType: mime }) +
+    '\r\n--' + b + '\r\nContent-Type: ' + mime + '\r\n\r\n';
+  const payload = Utilities.newBlob(head).getBytes().concat(bytes, Utilities.newBlob('\r\n--' + b + '--').getBytes());
+  const r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(id) +
+    '?uploadType=multipart&supportsAllDrives=true&fields=id,mimeType', { method: 'patch', contentType: 'multipart/related; boundary=' + b,
+    payload: payload, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+  if (r.getResponseCode() >= 300) throw new Error('Drive ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 150));
+  const j = JSON.parse(r.getContentText() || '{}');
+  if (j.mimeType && j.mimeType !== mime) throw new Error('ο τύπος έμεινε ' + j.mimeType);
 }
 
 // Τα παλιά PDF/αρχεία ενός φακέλου έγκρισης πάνε στον υποφάκελο «παλιές εκδόσεις» (τίποτα δεν σβήνεται).
@@ -329,7 +382,8 @@ function wrap76_(b64) { return String(b64).replace(/(.{76})/g, '$1\r\n'); }
 
 function mimeOf_(name) {
   const ext = String(name).split('.').pop().toLowerCase();
-  return { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4', txt: 'text/plain' }[ext] ||
+  return { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', mp4: 'video/mp4', mov: 'video/quicktime',
+    txt: 'text/plain' }[ext] ||
     'application/octet-stream';
 }
 
