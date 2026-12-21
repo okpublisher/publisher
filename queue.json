@@ -307,6 +307,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-01_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-01-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-01T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-01_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-01_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-01-post",
    "account": "OKP",
    "type": "IMAGE",
@@ -317,6 +327,16 @@
    "caption": "Καλή χρονιά! 🎉\n\nΣε κάθε μικρή επιχείρηση που ανοίγει νωρίς το πρωί και κλείνει αργά το βράδυ: υγεία, δύναμη και καλές δουλειές για το 2027.\n\nΕμείς θα είμαστε εδώ κάθε μέρα, με μια ιδέα για τη σελίδα σας.\n\n#okpublisher #ελληνικέςεπιχειρήσεις #μικρέςεπιχειρήσεις "
   },
   {
+   "id": "ORE-2027-01-01-post",
+   "account": "ORE",
+   "type": "IMAGE",
+   "publish_at": "2027-01-01T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-01_post_01.jpg"
+   ],
+   "caption": "Καλή χρονιά από όλους μας στο Learning & Sensory! 🎉\n\nΕυχόμαστε το 2027 να φέρει σε κάθε οικογένεια υγεία, χαμόγελα και πολλά μικρά βήματα που κάνουν τη μεγάλη διαφορά. Εμείς θα είμαστε εδώ, με παιχνίδι, υπομονή και αγάπη.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #καλήχρονιά #2027"
+  },
+  {
    "id": "OKP-2027-01-02-story",
    "account": "OKP",
    "type": "STORY",
@@ -325,6 +345,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-02_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-02_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-02-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-02T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-02_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-02_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-02-post",
@@ -347,6 +377,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-03_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-03-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-03T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-03_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-03_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-03-post",
    "account": "OKP",
    "type": "CAROUSEL",
@@ -363,6 +403,20 @@
    "caption": "Ο πελάτης ανοίγει τη σελίδα σας πριν έρθει. Αν δει ένα από αυτά, μπορεί να νομίσει ότι έχετε κλείσει.\n\nΣύρετε για τα 5 πιο συχνά λάθη, και πώς διορθώνονται εύκολα. Αποθηκεύστε το για τον επόμενο έλεγχο της σελίδας σας 📌\n\n#okpublisher #instagramtips #μικρέςεπιχειρήσεις #επιχειρηματικότητα "
   },
   {
+   "id": "ORE-2027-01-03-post",
+   "account": "ORE",
+   "type": "CAROUSEL",
+   "publish_at": "2027-01-03T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-03_post_01.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-03_post_02.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-03_post_03.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-03_post_04.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-03_post_05.jpg"
+   ],
+   "caption": "«Αγαπώ τον εαυτό μου γιατί…» 💛\n\nΤα παιδιά έγραψαν σε καρδιές τι αγαπούν στον εαυτό τους: «είμαι ήρεμη», «είμαι ευγενική», «είμαι μοναδική». Όταν ένα παιδί βρίσκει λέξεις για τα δυνατά του σημεία, χτίζει αυτοπεποίθηση και μιλά πιο ελεύθερα για όσα νιώθει.\n\nΔοκιμάστε το και στο σπίτι: πριν τον ύπνο, ρωτήστε «Τι έκανες σήμερα που σε έκανε περήφανο;»\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #αυτοεκτίμηση #ψυχολογικήυποστήριξη #παιδιά"
+  },
+  {
    "id": "OKP-2027-01-04-story",
    "account": "OKP",
    "type": "STORY",
@@ -371,6 +425,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-04_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-04_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-04-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-04T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-04_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-04_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-04-post",
@@ -383,6 +447,22 @@
    "caption": "Τι κάνει το okpublisher, με απλά λόγια:\n\nΦτιάχνουμε και δημοσιεύουμε τα posts, τα reels και τα stories της επιχείρησής σας στο Instagram και στο Facebook. Εσείς ανεβάζετε φωτογραφίες από το κινητό και απαντάτε σε ένα email τον μήνα.\n\nΠερισσότερα στο okpublisher.gr\n\n#okpublisher #μικρέςεπιχειρήσεις #socialmedia "
   },
   {
+   "id": "ORE-2027-01-04-post",
+   "account": "ORE",
+   "type": "CAROUSEL",
+   "publish_at": "2027-01-04T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-04_post_01.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-04_post_02.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-04_post_03.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-04_post_04.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-04_post_05.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-04_post_06.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-04_post_07.jpg"
+   ],
+   "caption": "Πίσω στη ρουτίνα μετά τις γιορτές! 🎒\n\nΤο πρώτο πρωινό του σχολείου μπορεί να είναι δύσκολο για μικρούς και μεγάλους. Σύρετε για 5 απλές ιδέες: ύπνος, πρόγραμμα με εικόνες, προετοιμασία από το βράδυ, κουβέντα και πολλή υπομονή.\n\nΑποθηκεύστε το για τις επόμενες μέρες 📌\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #συμβουλέςγιαγονείς #ρουτίνα #σχολείο"
+  },
+  {
    "id": "OKP-2027-01-05-story",
    "account": "OKP",
    "type": "STORY",
@@ -391,6 +471,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-05_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-05_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-05-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-05T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-05_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-05_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-05-post",
@@ -413,6 +503,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-06_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-06-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-06T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-06_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-06_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-06-post",
    "account": "OKP",
    "type": "IMAGE",
@@ -423,6 +523,15 @@
    "caption": "Χρόνια πολλά! ✨\n\nΚαλά Φώτα σε όλους, και χρόνια πολλά σε όσους γιορτάζουν σήμερα.\n\n#okpublisher #ελληνικέςεπιχειρήσεις #μικρέςεπιχειρήσεις "
   },
   {
+   "id": "ORE-2027-01-06-post",
+   "account": "ORE",
+   "type": "REEL",
+   "publish_at": "2027-01-06T22:00:00+02:00",
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-06_reel.mp4",
+   "caption": "Χρώματα και σχήματα! 🟠🟢🔵\n\nΒάζουμε τα αβγουλάκια στο πλαίσιο, ταιριάζουμε σχήματα, φτιάχνουμε το παζλ. Μέσα από απλά παιχνίδια το παιδί εξασκεί την προσοχή, τον συντονισμό των χεριών και τις πρώτες έννοιες.\n\nΧρόνια πολλά σε όσους γιορτάζουν σήμερα! ✨\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #εργοθεραπεία #ειδικήδιαπαιδαγώγηση #μαθαίνωπαίζοντας",
+   "cover": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-06_reel_cover.jpg"
+  },
+  {
    "id": "OKP-2027-01-07-story",
    "account": "OKP",
    "type": "STORY",
@@ -431,6 +540,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-07_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-07_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-07-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-07T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-07_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-07_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-07-post",
@@ -458,6 +577,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-08_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-08-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-08T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-08_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-08_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-08-post",
    "account": "OKP",
    "type": "IMAGE",
@@ -468,6 +597,19 @@
    "caption": "Ένα βίντεο 10 δευτερολέπτων αρκεί για ένα reel 🎬\n\nΤέσσερις ιδέες που δεν θέλουν ούτε λόγια ούτε μοντάζ: τα χέρια σας στη δουλειά, μια βόλτα στον χώρο, ένα προϊόν που γυρίζει αργά, το «πριν» και το «μετά».\n\nΚρατήστε το κινητό όρθιο!\n\n#okpublisher #socialmedia #instagramtips "
   },
   {
+   "id": "ORE-2027-01-08-post",
+   "account": "ORE",
+   "type": "CAROUSEL",
+   "publish_at": "2027-01-08T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-08_post_01.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-08_post_02.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-08_post_03.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-08_post_04.jpg"
+   ],
+   "caption": "Από τον ήχο στη λέξη 🗣️\n\nΣτη λογοθεραπεία δουλεύουμε με κάρτες, εικόνες και παιχνίδι: ήχους, νέες λέξεις, ρούχα, μέρη του σώματος, όλα όσα βλέπουμε γύρω μας.\n\nΜικρή συμβουλή για το σπίτι: αν το παιδί πει μια λέξη λάθος, επαναλάβετε τη σωστά, με χαμόγελο, χωρίς να του ζητήσετε να την ξαναπεί.\n\nΣας απασχολεί ο λόγος του παιδιού σας; Ξεκινάμε με μια αξιολόγηση.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #λογοθεραπεία #λόγοςκαιομιλία"
+  },
+  {
    "id": "OKP-2027-01-09-story",
    "account": "OKP",
    "type": "STORY",
@@ -476,6 +618,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-09_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-09_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-09-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-09T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-09_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-09_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-09-post",
@@ -498,6 +650,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-10_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-10-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-10T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-10_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-10_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-10-post",
    "account": "OKP",
    "type": "IMAGE",
@@ -506,6 +668,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-10_post_01.jpg"
    ],
    "caption": "«Ποια ώρα να ανεβάζω;»\n\nΤότε που είναι online οι ακόλουθοί σας. Το Instagram το δείχνει στα στατιστικά της σελίδας. Όταν η σελίδα μεγαλώσει, διαλέγουμε την ώρα αυτόματα από αυτά τα στοιχεία, κάθε μήνα.\n\n#okpublisher #instagramtips #μικρέςεπιχειρήσεις #επιχειρηματικότητα "
+  },
+  {
+   "id": "ORE-2027-01-10-post",
+   "account": "ORE",
+   "type": "IMAGE",
+   "publish_at": "2027-01-10T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-10_post_01.jpg"
+   ],
+   "caption": "Λόγια που μας συγκινούν 💛\n\nΕυχαριστούμε πολύ για την όμορφη κριτική! Η πρόοδος κάθε παιδιού είναι και η δική μας χαρά.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #κριτικές #λογοθεραπεία"
   },
   {
    "id": "OKP-2027-01-11-story",
@@ -518,6 +690,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-11_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-11-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-11T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-11_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-11_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-11-post",
    "account": "OKP",
    "type": "IMAGE",
@@ -528,6 +710,20 @@
    "caption": "Hashtags: λίγα και σχετικά.\n\n3 έως 5 αρκούν: ένα για την περιοχή σας, ένα για τον κλάδο σας, και ένα-δύο για το θέμα του post. Τα ίδια 30 hashtags σε κάθε post δεν βοηθούν.\n\n#okpublisher #socialmedia #instagramtips "
   },
   {
+   "id": "ORE-2027-01-11-post",
+   "account": "ORE",
+   "type": "CAROUSEL",
+   "publish_at": "2027-01-11T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-11_post_01.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-11_post_02.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-11_post_03.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-11_post_04.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-11_post_05.jpg"
+   ],
+   "caption": "Δυνατά δάχτυλα, σίγουρα χέρια ✋\n\nΜανταλάκια, κορδόνια, πλαστελίνη: στην εργοθεραπεία τα μικρά παιχνίδια δυναμώνουν τη λεπτή κινητικότητα. Τα ίδια δάχτυλα θα κουμπώσουν το μπουφάν, θα κρατήσουν το μολύβι και το ψαλίδι, θα φάνε μόνα τους με το πιρούνι.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #εργοθεραπεία #λεπτήκινητικότητα"
+  },
+  {
    "id": "OKP-2027-01-12-story",
    "account": "OKP",
    "type": "STORY",
@@ -536,6 +732,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-12_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-12_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-12-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-12T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-12_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-12_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-12-post",
@@ -564,6 +770,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-13_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-13-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-13T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-13_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-13_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-13-post",
    "account": "OKP",
    "type": "IMAGE",
@@ -574,6 +790,19 @@
    "caption": "Ένα email τον μήνα. Αυτό είναι όλο.\n\nΣας στέλνουμε όλο το πρόγραμμα σε PDF. Απαντάτε «ΟΚ», ή γράφετε π.χ. «#7: όχι αυτή η φωτογραφία», και το διορθώνουμε. Τίποτα δεν δημοσιεύεται χωρίς το ΟΚ σας.\n\n#okpublisher #μικρέςεπιχειρήσεις #socialmedia "
   },
   {
+   "id": "ORE-2027-01-13-post",
+   "account": "ORE",
+   "type": "CAROUSEL",
+   "publish_at": "2027-01-13T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-13_post_01.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-13_post_02.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-13_post_03.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-13_post_04.jpg"
+   ],
+   "caption": "Αγγίζουμε πριν δοκιμάσουμε 🥒🍅\n\nΣτη θεραπεία σίτισης τα νέα φαγητά πλησιάζουν σιγά σιγά: τα κοιτάμε, τα μυρίζουμε, τα αγγίζουμε, χωρίς πίεση. Σύρετε για 3 μικρά βήματα που μπορείτε να δοκιμάσετε και στο σπίτι.\n\nΟι ώρες του φαγητού είναι δύσκολες; Μιλήστε μας.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #θεραπείασίτισης #επιλεκτικήσίτιση"
+  },
+  {
    "id": "OKP-2027-01-14-story",
    "account": "OKP",
    "type": "STORY",
@@ -582,6 +811,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-14_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-14_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-14-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-14T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-14_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-14_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-14-post",
@@ -604,6 +843,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-15_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-15-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-15T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-15_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-15_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-15-post",
    "account": "OKP",
    "type": "IMAGE",
@@ -614,6 +863,15 @@
    "caption": "«Πρέπει να είμαι εγώ στις φωτογραφίες;»\n\nΌχι απαραίτητα. Τα χέρια σας στη δουλειά, ο χώρος και τα προϊόντα σας λένε πολλά. Αν πάλι θέλετε να φαίνεστε, ακόμα καλύτερα: οι πελάτες αγαπούν να βλέπουν τον άνθρωπο πίσω από την επιχείρηση.\n\n#okpublisher #ελληνικέςεπιχειρήσεις #μικρέςεπιχειρήσεις "
   },
   {
+   "id": "ORE-2027-01-15-post",
+   "account": "ORE",
+   "type": "REEL",
+   "publish_at": "2027-01-15T22:00:00+02:00",
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-15_reel.mp4",
+   "caption": "Αισθητηριακά κουτιά! ✨\n\nΦακές, ρύζι, αφρός: τα χέρια βουτάνε, ψάχνουν, ανακαλύπτουν. Το αισθητηριακό παιχνίδι βοηθά το παιδί να γνωρίσει νέες υφές, να ηρεμήσει και να συγκεντρωθεί.\n\nΣτο σπίτι: ένα ταψί με ρύζι και μερικά μικρά παιχνίδια κρυμμένα μέσα αρκεί, πάντα με την επίβλεψή σας.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #αισθητηριακήολοκλήρωση #εργοθεραπεία",
+   "cover": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-15_reel_cover.jpg"
+  },
+  {
    "id": "OKP-2027-01-16-story",
    "account": "OKP",
    "type": "STORY",
@@ -622,6 +880,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-16_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-16_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-16-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-16T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-16_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-16_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-16-post",
@@ -644,6 +912,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-17_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-17-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-17T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-17_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-17_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-17-post",
    "account": "OKP",
    "type": "CAROUSEL",
@@ -659,6 +937,20 @@
    "caption": "Δεν σας αρέσει να μιλάτε στην κάμερα; Κανένα πρόβλημα.\n\nΤα πιο δυνατά reels μιας μικρής επιχείρησης συχνά δεν έχουν ούτε μία λέξη. Σύρετε για 4 ιδέες. Εσείς τραβάτε, εμείς κάνουμε το reel.\n\n#okpublisher #socialmedia #instagramtips "
   },
   {
+   "id": "ORE-2027-01-17-post",
+   "account": "ORE",
+   "type": "CAROUSEL",
+   "publish_at": "2027-01-17T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-17_post_01.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-17_post_02.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-17_post_03.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-17_post_04.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-17_post_05.jpg"
+   ],
+   "caption": "Φρούτο ή λαχανικό; 🍎🥦\n\nΣτην ειδική διαπαιδαγώγηση ταξινομούμε: χρώματα, ζώα, κατηγορίες. Έτσι το παιδί εξασκεί τη σκέψη, το λεξιλόγιο και την προσοχή, δεξιότητες που χρειάζεται για τη μάθηση στο σχολείο.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #ειδικήδιαπαιδαγώγηση #μαθαίνωπαίζοντας"
+  },
+  {
    "id": "OKP-2027-01-18-story",
    "account": "OKP",
    "type": "STORY",
@@ -667,6 +959,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-18_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-18_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-18-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-18T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-18_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-18_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-18-post",
@@ -679,6 +981,19 @@
    "caption": "Στα reels που φτιάχνουμε βάζουμε μόνο μουσική με άδεια χρήσης 🎵\n\nΈτσι η σελίδα σας δεν κινδυνεύει από σίγαση ή διεκδίκηση πνευματικών δικαιωμάτων.\n\n#okpublisher #μικρέςεπιχειρήσεις #socialmedia "
   },
   {
+   "id": "ORE-2027-01-18-post",
+   "account": "ORE",
+   "type": "CAROUSEL",
+   "publish_at": "2027-01-18T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-18_post_01.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-18_post_02.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-18_post_03.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-18_post_04.jpg"
+   ],
+   "caption": "Παίζουμε μαζί! 🤝\n\nΣτις ομάδες κοινωνικών δεξιοτήτων τα παιδιά μαθαίνουν να περιμένουν τη σειρά τους, να ακολουθούν κανόνες, να χάνουν και να κερδίζουν με χαμόγελο, να ζητούν βοήθεια και να βοηθούν.\n\nΘέλετε να μάθετε περισσότερα για τις ομάδες μας;\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #κοινωνικέςδεξιότητες #παιχνίδι"
+  },
+  {
    "id": "OKP-2027-01-19-story",
    "account": "OKP",
    "type": "STORY",
@@ -687,6 +1002,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-19_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-19_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-19-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-19T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-19_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-19_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-19-post",
@@ -709,6 +1034,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-20_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-20-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-20T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-20_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-20_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-20-post",
    "account": "OKP",
    "type": "IMAGE",
@@ -719,6 +1054,16 @@
    "caption": "Instagram και Facebook μαζί, με μία έγκριση.\n\nΚάθε post βγαίνει και στις δύο σελίδες σας. Δεν χρειάζεται να ανεβάζετε τίποτα δύο φορές.\n\n#okpublisher #μικρέςεπιχειρήσεις #socialmedia "
   },
   {
+   "id": "ORE-2027-01-20-post",
+   "account": "ORE",
+   "type": "IMAGE",
+   "publish_at": "2027-01-20T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-20_post_01.jpg"
+   ],
+   "caption": "Ευχαριστούμε για τα όμορφα λόγια! 💛\n\nΗ ασφάλεια και η ζεστασιά που νιώθουν οι οικογένειες από την πρώτη στιγμή είναι αυτό που προσπαθούμε κάθε μέρα.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #κριτικές #κέντροειδικώνθεραπειών"
+  },
+  {
    "id": "OKP-2027-01-21-story",
    "account": "OKP",
    "type": "STORY",
@@ -727,6 +1072,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-21_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-21_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-21-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-21T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-21_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-21_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-21-post",
@@ -749,6 +1104,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-22_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-22-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-22T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-22_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-22_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-22-post",
    "account": "OKP",
    "type": "CAROUSEL",
@@ -760,6 +1125,19 @@
    "caption": "Είστε agency ή freelancer και φτιάχνετε social για άλλους;\n\nΣυνεργαζόμαστε και μαζί σας: εσείς κρατάτε τους πελάτες σας και την επαφή μαζί τους, εμείς την παραγωγή και τη δημοσίευση. Δείτε πώς στο okpublisher.gr\n\n#okpublisher #μικρέςεπιχειρήσεις #socialmedia "
   },
   {
+   "id": "ORE-2027-01-22-post",
+   "account": "ORE",
+   "type": "CAROUSEL",
+   "publish_at": "2027-01-22T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-22_post_01.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-22_post_02.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-22_post_03.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-22_post_04.jpg"
+   ],
+   "caption": "Ισορροπία και κίνηση 🏃\n\nΣτην εργοθεραπεία η κίνηση έχει στόχο: ισορροπούμε στη μπάλα, πατάμε σταθερά, συντονίζουμε χέρια και πόδια. Έτσι δυναμώνει η στάση του σώματος, ο συντονισμός και η αυτοπεποίθηση, και το παιδί μένει πιο συγκεντρωμένο στο θρανίο.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #εργοθεραπεία #αδρήκινητικότητα"
+  },
+  {
    "id": "OKP-2027-01-23-story",
    "account": "OKP",
    "type": "STORY",
@@ -768,6 +1146,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-23_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-23_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-23-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-23T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-23_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-23_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-23-post",
@@ -790,6 +1178,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-24_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-24-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-24T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-24_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-24_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-24-post",
    "account": "OKP",
    "type": "CAROUSEL",
@@ -805,6 +1203,21 @@
    "caption": "Όσα μας ρωτάτε πιο συχνά, σε 4 απαντήσεις.\n\nΣύρετε. Για οποιαδήποτε άλλη ερώτηση, γράψτε μας στο okpublisher.gr\n\n#okpublisher #μικρέςεπιχειρήσεις #socialmedia "
   },
   {
+   "id": "ORE-2027-01-24-post",
+   "account": "ORE",
+   "type": "CAROUSEL",
+   "publish_at": "2027-01-24T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-24_post_01.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-24_post_02.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-24_post_03.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-24_post_04.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-24_post_05.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-24_post_06.jpg"
+   ],
+   "caption": "Μικρές δουλειές, μεγάλη αυτονομία 🧦\n\nΝτύνομαι, στρώνω το τραπέζι, μαζεύω, επιλέγω: 4 καθημερινές ευκαιρίες για να νιώσει το παιδί «μπορώ μόνος μου». Σύρετε για ιδέες και αποθηκεύστε το 📌\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #συμβουλέςγιαγονείς #αυτονομία"
+  },
+  {
    "id": "OKP-2027-01-25-story",
    "account": "OKP",
    "type": "STORY",
@@ -813,6 +1226,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-25_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-25_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-25-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-25T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-25_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-25_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-25-post",
@@ -825,6 +1248,15 @@
    "caption": "Μία καλή φωτογραφία, τρεις χρήσεις: post στη σελίδα, story την ίδια μέρα, και μέρος ενός carousel μέσα στον μήνα.\n\nΤο καλό υλικό αξίζει να φαίνεται περισσότερες από μία φορές.\n\n#okpublisher #socialmedia #instagramtips "
   },
   {
+   "id": "ORE-2027-01-25-post",
+   "account": "ORE",
+   "type": "REEL",
+   "publish_at": "2027-01-25T22:00:00+02:00",
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-25_reel.mp4",
+   "caption": "Μια εβδομάδα στο κέντρο! 🎶🧩\n\nΠαζλ, μανταλάκια, μουσική, επιτραπέζια με κανόνες: κάθε μέρα παίζουμε, μαθαίνουμε και μεγαλώνουμε μαζί.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #μαθαίνωπαίζοντας #εργοθεραπεία #λογοθεραπεία",
+   "cover": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-25_reel_cover.jpg"
+  },
+  {
    "id": "OKP-2027-01-26-story",
    "account": "OKP",
    "type": "STORY",
@@ -833,6 +1265,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-26_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-26_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-26-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-26T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-26_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-26_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-26-post",
@@ -855,6 +1297,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-27_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-27-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-27T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-27_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-27_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-27-post",
    "account": "OKP",
    "type": "IMAGE",
@@ -865,6 +1317,19 @@
    "caption": "Απαντάτε στα σχόλια; 💬\n\nΜέσα στην ίδια μέρα, με το όνομα του πελάτη αν το γράφει. Σε δύσκολο σχόλιο: ευγενικά, και «στείλτε μας μήνυμα να το δούμε μαζί». Δείχνει ότι υπάρχει άνθρωπος πίσω από τη σελίδα.\n\n#okpublisher #instagramtips #μικρέςεπιχειρήσεις #επιχειρηματικότητα "
   },
   {
+   "id": "ORE-2027-01-27-post",
+   "account": "ORE",
+   "type": "CAROUSEL",
+   "publish_at": "2027-01-27T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-27_post_01.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-27_post_02.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-27_post_03.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-27_post_04.jpg"
+   ],
+   "caption": "Οι χώροι μας ✨\n\nΚούνιες, αναρρίχηση, ισορροπία, μαλακά υλικά και αιώρες για αισθητηριακό παιχνίδι, αλλά και φωτεινές, ήσυχες αίθουσες για τις υπόλοιπες θεραπείες. Κάθε γωνιά είναι φτιαγμένη ώστε τα παιδιά να νιώθουν ασφάλεια και να μαθαίνουν παίζοντας.\n\nΕλάτε να μας γνωρίσετε, στη Βασ. Γεωργίου 11.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #αισθητηριακήολοκλήρωση #οιχώροιμας"
+  },
+  {
    "id": "OKP-2027-01-28-story",
    "account": "OKP",
    "type": "STORY",
@@ -873,6 +1338,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-28_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-28_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-28-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-28T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-28_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-28_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-28-post",
@@ -900,6 +1375,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-29_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-29-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-29T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-29_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-29_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-29-post",
    "account": "OKP",
    "type": "IMAGE",
@@ -910,6 +1395,21 @@
    "caption": "Ίδια χρώματα, ίδιες γραμματοσειρές, το λογότυπό σας. Έτσι σας αναγνωρίζουν στο Instagram πριν καν διαβάσουν το όνομα.\n\nΚάθε πρόγραμμα που φτιάχνουμε ακολουθεί τα χρώματα και το λογότυπο της επιχείρησης.\n\n#okpublisher #socialmedia #instagramtips "
   },
   {
+   "id": "ORE-2027-01-29-post",
+   "account": "ORE",
+   "type": "CAROUSEL",
+   "publish_at": "2027-01-29T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-29_post_01.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-29_post_02.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-29_post_03.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-29_post_04.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-29_post_05.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-29_post_06.jpg"
+   ],
+   "caption": "Θυμός, λύπη, χαρά: τα λέμε με λέξεις 💬\n\nΌταν το παιδί μαθαίνει να ονομάζει όσα νιώθει, τα συναισθήματα γίνονται λιγότερο τρομακτικά. Σύρετε για 4 απλούς τρόπους να το βοηθήσετε στο σπίτι.\n\nΣτη συμβουλευτική γονέων συζητάμε μαζί σας ό,τι σας απασχολεί.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #συμβουλευτικήγονέων #συναισθήματα"
+  },
+  {
    "id": "OKP-2027-01-30-story",
    "account": "OKP",
    "type": "STORY",
@@ -918,6 +1418,16 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-30_story_01.jpg"
    ],
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-30_story_01.mp4"
+  },
+  {
+   "id": "ORE-2027-01-30-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-30T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-30_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-30_story_01.mp4"
   },
   {
    "id": "OKP-2027-01-30-post",
@@ -940,6 +1450,16 @@
    "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-31_story_01.mp4"
   },
   {
+   "id": "ORE-2027-01-31-story",
+   "account": "ORE",
+   "type": "STORY",
+   "publish_at": "2027-01-31T16:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-31_story_01.jpg"
+   ],
+   "video": "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-31_story_01.mp4"
+  },
+  {
    "id": "OKP-2027-01-31-post",
    "account": "OKP",
    "type": "IMAGE",
@@ -948,6 +1468,18 @@
     "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/OKP/2027-01-31_post_01.jpg"
    ],
    "caption": "Ο Φεβρουάριός σας είναι έτοιμος;\n\nΕσείς ανεβάζετε φωτογραφίες από το κινητό, εμείς φτιάχνουμε και δημοσιεύουμε. Πείτε μας για την επιχείρησή σας στο okpublisher.gr\n\n#okpublisher #μικρέςεπιχειρήσεις #socialmedia "
+  },
+  {
+   "id": "ORE-2027-01-31-post",
+   "account": "ORE",
+   "type": "CAROUSEL",
+   "publish_at": "2027-01-31T22:00:00+02:00",
+   "images": [
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-31_post_01.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-31_post_02.jpg",
+    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2027-01/ORE/2027-01-31_post_03.jpg"
+   ],
+   "caption": "Νέος μήνας, νέοι στόχοι! 🌱\n\nΛογοθεραπεία, εργοθεραπεία, μουσικοθεραπεία, ψυχοθεραπεία και ψυχολογική υποστήριξη, συμβουλευτική γονέων, θεραπεία σίτισης, ειδική διαπαιδαγώγηση και ομάδες κοινωνικών δεξιοτήτων, για νήπια, παιδιά και εφήβους.\n\nΑν κάτι σας απασχολεί, ξεκινάμε με μια αξιολόγηση.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #κέντροειδικώνθεραπειών #λογοθεραπεία #εργοθεραπεία #μουσικοθεραπεία"
   }
  ]
 }
