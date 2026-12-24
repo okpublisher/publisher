@@ -3,16 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "LS-2026-12-20-post",
-   "account": "LS",
-   "type": "IMAGE",
-   "publish_at": "2026-12-20T22:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-20_post_01.jpg"
-   ],
-   "caption": "Γνωρίζατε ότι εξυπηρετούμε γνωματεύσεις ΕΟΠΥΥ; 📋\n\nΑν έχετε γνωμάτευση για θεραπείες, καλέστε μας και θα δούμε μαζί τα επόμενα βήματα.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #ΕΟΠΥΥ #LearningAndSensory #λογοθεραπεία #εργοθεραπεία"
-  },
-  {
    "id": "LS-2026-12-21-story",
    "account": "LS",
    "type": "STORY",
