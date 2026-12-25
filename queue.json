@@ -3,19 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "LS-2026-12-21-post",
-   "account": "LS",
-   "type": "CAROUSEL",
-   "publish_at": "2026-12-21T22:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-21_post_01.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-21_post_02.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-21_post_03.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-21_post_04.jpg"
-   ],
-   "caption": "Ψυχοθεραπεία & συμβουλευτική γονέων 💬\n\nΓια τα παιδιά και τους εφήβους: ένας ασφαλής χώρος για να εκφράσουν ό,τι νιώθουν και να βρουν τρόπους να διαχειριστούν τα συναισθήματά τους.\n\nΓια τους γονείς: στήριξη και καθοδήγηση στις καθημερινές προκλήσεις.\n\n📞 Για ραντεβού: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #ψυχοθεραπεία #συμβουλευτικήγονέων #LearningAndSensory"
-  },
-  {
    "id": "LS-2026-12-22-story",
    "account": "LS",
    "type": "STORY",
