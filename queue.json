@@ -3,16 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "OKP-2026-12-22-post",
-   "account": "OKP",
-   "type": "IMAGE",
-   "publish_at": "2026-12-22T20:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/OKP/2026-12-22_post_01.jpg"
-   ],
-   "caption": "Πριν δημοσιευτεί οτιδήποτε, ελέγχουμε κάθε φωτογραφία και κάθε βίντεο.\n\nΤα πρόσωπα παιδιών θολώνονται πάντα. Ονόματα δεν γράφονται ποτέ. Και τίποτα δεν βγαίνει χωρίς το ΟΚ σας.\n\n#okpublisher #socialmedia #μικρέςεπιχειρήσεις"
-  },
-  {
    "id": "LS-2026-12-23-story",
    "account": "LS",
    "type": "STORY",
