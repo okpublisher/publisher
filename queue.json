@@ -3,16 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "LS-2026-12-23-post",
-   "account": "LS",
-   "type": "IMAGE",
-   "publish_at": "2026-12-23T22:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-23_post_01.jpg"
-   ],
-   "caption": "Με χαμόγελο, κάθε μέρα! 😊\n\nΠίσω από κάθε συνεδρία υπάρχει μια ομάδα που αγαπά αυτό που κάνει και χαίρεται κάθε μικρή και μεγάλη πρόοδο των παιδιών.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #LearningAndSensory #ηομάδαμας"
-  },
-  {
    "id": "LS-2026-12-24-story",
    "account": "LS",
    "type": "STORY",
