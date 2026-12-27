@@ -3,16 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "OKP-2026-12-24-post",
-   "account": "OKP",
-   "type": "IMAGE",
-   "publish_at": "2026-12-24T20:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/OKP/2026-12-24_post_01.jpg"
-   ],
-   "caption": "Καλά Χριστούγεννα! 🎄\n\nΣε όλους τους επαγγελματίες που κρατάνε τα φώτα αναμμένα, και στις οικογένειές τους: χρόνια πολλά!\n\n#okpublisher #καλάχριστούγεννα"
-  },
-  {
    "id": "LS-2026-12-25-story",
    "account": "LS",
    "type": "STORY",
