@@ -416,6 +416,43 @@ test('Sheet: στήλη Πελάτης και όλες οι εγγραφές', f
   assert.strictEqual(rows[0][12].getTime(), env.nowMs);
 });
 
+test('μεγάλα βίντεο: τα κομμάτια μένουν όσο το βίντεο είναι στον φάκελο (όχι κάδος στις 14 ημέρες, όχι ξανακόψιμο)· όσων έφυγαν → κάδος', function () {
+  const V1 = '1AAAAAAAAAAAAAAAAAAAAAAAAA', V9 = '1ZZZZZZZZZZZZZZZZZZZZZZZZZ';
+  const made = [], trashedNames = [];
+  function fobj(name) { return { getName: () => name, getDateCreated: () => new Date('2026-11-01T00:00:00Z'), setTrashed: function () { trashedNames.push(name); } }; }
+  const xnames = ['big.mov__' + V1 + '.p01', 'big.mov__' + V1 + '.p02', 'big.mov__' + V1 + '.p03', 'big.mov__' + V1 + '.manifest.json',
+    'old.mov__' + V9 + '.p01', 'old.mov__' + V9 + '.manifest.json', 'σημείωση.txt'];
+  const X = { getId: () => 'X', getFiles: () => iter(xnames.map(fobj)),
+    createFile: function (b) { made.push(b); return { getId: () => 'N' + made.length }; } };
+  const ROOT = { getId: () => 'ROOT', getFoldersByName: function (n) { return iter(n === '_ΜΕΤΑΦΟΡΑ' ? [X] : []); },
+    createFolder: function () { throw new Error('δεν πρέπει'); } };
+  const tree = {
+    ROOT: [{ id: V1, name: 'big.mov', size: '25', md5Checksum: 'vmd5', createdTime: '2026-11-24T10:00:00Z', mimeType: 'video/quicktime' }],
+    X: xnames.map(function (n, i) { return { id: 'x' + i, name: n, size: n.endsWith('.p03') ? '5' : '10', md5Checksum: 'h' + i }; }),
+  };
+  let media = 0;
+  const env = makeEnv({ props: { CLIENTS: 'ORE', FOLDER_ORE: 'ROOT' }, driveTree: tree, DriveApp: { getFolderById: function () { return ROOT; } },
+    extraFetch: function (url) { if (/alt=media/.test(url)) { media++; return null; } } });
+  env.nowMs = new Date('2026-12-28T02:00:00Z').getTime();   // κομμάτια 2 μηνών
+  vm.runInContext('XFER_.CHUNK = 10; XFER_.MIN_SIZE = 15;', env.ctx);
+  const r = env.ctx.splitBigVideos(env.nowMs + 60000);
+  assert.deepStrictEqual(trashedNames.sort(), ['old.mov__' + V9 + '.manifest.json', 'old.mov__' + V9 + '.p01'], 'κάδος μόνο για το βίντεο που έφυγε');
+  assert.strictEqual(made.length, 0, 'το βίντεο που υπάρχει ΔΕΝ ξανακόβεται');
+  assert.strictEqual(media, 0, 'τίποτα δεν ξανακατέβηκε');
+  assert.strictEqual(r.done, 0); assert.strictEqual(r.left, 0);
+});
+
+test('μεγάλα βίντεο: σφάλμα στη λίστα του φακέλου υλικού → ΚΑΝΕΝΑ κομμάτι στον κάδο', function () {
+  const trashed = [];
+  const X = { getId: () => 'X', getFiles: () => iter([{ getName: () => 'a.mov__1AAAAAAAAAAAAAAAAAAAAAAAAA.p01', setTrashed: function () { trashed.push(1); } }]),
+    createFile: function () { throw new Error('δεν πρέπει'); } };
+  const ROOT = { getId: () => 'ROOT', getFoldersByName: function (n) { return iter(n === '_ΜΕΤΑΦΟΡΑ' ? [X] : []); } };
+  const env = makeEnv({ props: { CLIENTS: 'ORE', FOLDER_ORE: 'ROOT' }, DriveApp: { getFolderById: function () { return ROOT; } },
+    extraFetch: function (url, o, resp) { if (url.indexOf("'ROOT'") > 0 || url.indexOf('%27ROOT%27') > 0) return resp(500, 'backend error'); } });
+  env.ctx.splitBigVideos(env.nowMs + 60000);
+  assert.strictEqual(trashed.length, 0);
+});
+
 test('μεγάλα βίντεο: τα κομμάτια που υπάρχουν ΔΕΝ ξανακατεβαίνουν (MD5 από το Drive)· κατεβαίνει μόνο ό,τι λείπει', function () {
   const made = [];
   const X = { getId: () => 'X', getFiles: () => iter([]),

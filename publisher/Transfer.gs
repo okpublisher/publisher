@@ -10,7 +10,9 @@
  *     ώστε το ξαναένωμα να ελέγχεται byte προς byte (studio/join_parts.py).
  *   - Ό,τι έχει ήδη κοπεί δεν ξανακόβεται ούτε ξανακατεβαίνει: το MD5 των κομματιών που υπάρχουν έρχεται από το Drive.
  *     Αν δεν προλάβει (όριο 6 λεπτών), συνεχίζει μόνο του σε 1 λεπτό από εκεί που σταμάτησε.
- *   - Κομμάτια παλιότερα από 14 ημέρες πάνε στον κάδο (είναι προσωρινά αντίγραφα του okpublisher).
+ *   - Τα κομμάτια ενός βίντεο μένουν όσο το βίντεο είναι στον φάκελο υλικού ή στο «REELS ΕΤΟΙΜΑ». Όταν φύγει (χρησιμοποιήθηκε,
+ *     απορρίφθηκε, σβήστηκε), τα κομμάτια του πάνε στον κάδο — μόνο δικά μας αρχεία με όνομα «…__<id>.pNN» / «.manifest.json».
+ *     (2026-12-28: πριν πήγαιναν στον κάδο μετά από 14 ημέρες και το ίδιο βράδυ ξαναφτιάχνονταν → διπλός χώρος στο Drive.)
  * Τρέχει και κάθε βράδυ, αμέσως μετά τον έλεγχο διπλοτύπων (dedupeMaterial).
  */
 const XFER_ = {
@@ -18,7 +20,6 @@ const XFER_ = {
   CHUNK: 8 * 1024 * 1024,          // 8 MB ανά κομμάτι (όριο λήψης 10 MB)
   MIN_SIZE: 9.5 * 1024 * 1024,     // μόνο ό,τι δεν κατεβαίνει ολόκληρο
   BUDGET_MS: 4.5 * 60 * 1000,
-  KEEP_DAYS: 14,
 };
 
 function splitBigVideos(until) {
@@ -48,19 +49,21 @@ function splitClient_(K, deadline) {
   const root = DriveApp.getFolderById(folderId_(K));
   const sub = root.getFoldersByName(XFER_.DIR);
   const dir = sub.hasNext() ? sub.next() : root.createFolder(XFER_.DIR);
-  xferCleanupOld_(dir);
-
-  const existing = xferExisting_(dir.getId());
 
   // Μόνο απευθείας αρχεία του φακέλου υλικού και του «REELS ΕΤΟΙΜΑ» (όχι ΧΡΗΣΙΜΟΠΟΙΗΜΕΝΑ / ΑΠΟΡΡΙΦΘΗΚΑΝ / ΕΓΚΡΙΣΗ).
   const sources = [root.getId()];
   const rr = root.getFoldersByName(READY_REELS_DIR);
   if (rr.hasNext()) sources.push(rr.next().getId());
   let list = [];
-  sources.forEach(function (fid) {
-    list = list.concat(tidyJson_(UrlFetchApp.fetch(tidyListUrl_(fid, '', " and mimeType contains 'video/'"),
-      { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true })).files || []);
-  });
+  sources.forEach(function (fid) { list = list.concat(xferListAll_(fid, " and mimeType contains 'video/'")); });
+
+  // Κομμάτια βίντεο που δεν είναι πια στον φάκελο → κάδος. Των υπόλοιπων μένουν (ποτέ ξανακόψιμο).
+  const active = {};
+  list.forEach(function (f) { if (Number(f.size) > XFER_.MIN_SIZE) active[xferBase_(f)] = true; });
+  const trashed = xferCleanupObsolete_(dir, active);
+  const existing = xferExisting_(dir.getId());
+  trashed.forEach(function (n) { delete existing[n]; });
+
   const seen = {};
   const todo = list
     .filter(function (f) { return Number(f.size) > XFER_.MIN_SIZE; })
@@ -92,8 +95,9 @@ function splitClient_(K, deadline) {
       created: f.createdTime, chunk: XFER_.CHUNK, parts: man }, null, 1), 'application/json', base + '.manifest.json'));
     done++;
   }
-  console.log('[' + K + '] Μεγάλα βίντεο: ' + done + ' έτοιμα (' + parts + ' νέα κομμάτια)' + (unfinished ? ', έμειναν ' + (todo.length - done) : ''));
-  return { done: done, parts: parts, left: unfinished ? todo.length - done : 0 };
+  console.log('[' + K + '] Μεγάλα βίντεο: ' + done + ' έτοιμα (' + parts + ' νέα κομμάτια)' + (unfinished ? ', έμειναν ' + (todo.length - done) : '') +
+    (trashed.length ? ' · στον κάδο ' + trashed.length + ' κομμάτια βίντεο που έφυγαν από τον φάκελο' : ''));
+  return { done: done, parts: parts, left: unfinished ? todo.length - done : 0, trashed: trashed.length };
 }
 
 function xferBase_(f) { return f.name + '__' + f.id; }
@@ -116,11 +120,34 @@ function xferMd5_(bytes) {
     .map(function (x) { return ('0' + (x & 0xff).toString(16)).slice(-2); }).join('');
 }
 
-function xferCleanupOld_(dir) {
-  const limit = Date.now() - XFER_.KEEP_DAYS * 864e5;
+// Όλα τα αρχεία ενός φακέλου (με σελίδες: ένας φάκελος μπορεί να έχει πάνω από 1000 αρχεία). Σφάλμα Drive → εξαίρεση,
+// ώστε να μη θεωρηθεί ποτέ «άδειος» ο φάκελος (αλλιώς θα πήγαιναν στον κάδο κομμάτια βίντεο που υπάρχουν).
+function xferListAll_(folderId, extraQ) {
+  let out = [], pt = '';
+  do {
+    const j = tidyJson_(UrlFetchApp.fetch(tidyListUrl_(folderId, pt, extraQ),
+      { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true }));
+    if (!Array.isArray(j.files)) throw new Error('Drive: απρόσμενη απάντηση στη λίστα του φακέλου');
+    out = out.concat(j.files);
+    pt = j.nextPageToken || '';
+  } while (pt);
+  return out;
+}
+
+// «<όνομα>__<id>.p03» / «<όνομα>__<id>.manifest.json» → «<όνομα>__<id>»· οτιδήποτε άλλο → '' (δεν το αγγίζουμε).
+function xferBaseOf_(name) {
+  const m = String(name).match(/^(.+__[A-Za-z0-9_-]{10,})\.(p\d{2}|manifest\.json)$/);
+  return m ? m[1] : '';
+}
+
+// Κάδος μόνο για κομμάτια/manifest βίντεο που δεν είναι πια στον φάκελο υλικού. Επιστρέφει τα ονόματα.
+function xferCleanupObsolete_(dir, active) {
+  const out = [];
   const fs = dir.getFiles();
   while (fs.hasNext()) {
-    const f = fs.next();
-    if (f.getDateCreated().getTime() < limit) { try { f.setTrashed(true); } catch (e) { /* όχι δικό μας */ } }
+    const f = fs.next(), name = f.getName(), base = xferBaseOf_(name);
+    if (!base || active[base]) continue;
+    try { f.setTrashed(true); out.push(name); } catch (e) { /* όχι δικό μας */ }
   }
+  return out;
 }
