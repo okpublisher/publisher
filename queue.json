@@ -3,21 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "LS-2026-12-27-post",
-   "account": "LS",
-   "type": "CAROUSEL",
-   "publish_at": "2026-12-27T22:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-27_post_01.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-27_post_02.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-27_post_03.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-27_post_04.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-27_post_05.jpg",
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/ORE/2026-12-27_post_06.jpg"
-   ],
-   "caption": "Αισθητηριακό παιχνίδι στο σπίτι, με απλά υλικά! 🖐️🎨\n\nΟι γιορτινές μέρες είναι ιδανικές για παιχνίδι με υφές και κίνηση: κουτί ανακάλυψης, ζύμη, ζωγραφική με δάχτυλα και διαδρομές με μαξιλάρια. Σύρετε για τις ιδέες 👉\n\nΠάντα με την επίβλεψή σας, και προσοχή στα μικρά υλικά με τα μικρότερα παιδιά.\n\n📞 Ραντεβού αξιολόγησης: 2310 698 793 · 690 737 7841\n📍 Ωραιόκαστρο\n\n#Ωραιόκαστρο #εργοθεραπεία #αισθητηριακόπαιχνίδι #συμβουλέςγιαγονείς"
-  },
-  {
    "id": "LS-2026-12-28-story",
    "account": "LS",
    "type": "STORY",
