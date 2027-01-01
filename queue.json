@@ -3,16 +3,6 @@
  "timezone": "Europe/Athens",
  "items": [
   {
-   "id": "OKP-2026-12-29-post",
-   "account": "OKP",
-   "type": "IMAGE",
-   "publish_at": "2026-12-29T20:00:00+02:00",
-   "images": [
-    "https://raw.githubusercontent.com/okpublisher/publisher/main/media/2026-12/OKP/2026-12-29_post_01.jpg"
-   ],
-   "caption": "Το 2027 θέλετε η σελίδα της επιχείρησής σας να είναι ζωντανή κάθε εβδομάδα, χωρίς να σας παίρνει χρόνο;\n\nΕσείς ανεβάζετε φωτογραφίες από το κινητό και απαντάτε σε ένα email τον μήνα. Τα υπόλοιπα τα κάνουμε εμείς. Πείτε μας για την επιχείρησή σας στο okpublisher.gr\n\n#okpublisher #μικρέςεπιχειρήσεις #socialmedia #επιχειρηματικότητα"
-  },
-  {
    "id": "LS-2026-12-30-story",
    "account": "LS",
    "type": "STORY",
